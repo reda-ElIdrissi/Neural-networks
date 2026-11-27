@@ -5,9 +5,7 @@
 
 namespace MICROGRAD {
 
-    extern class Value;
-    extern class AddBackwardPropStrategy;//makamlch : dependance circulaire
-    extern class multBackwardPropStrategy;
+    class Value;
 
     class GraphManager{
         private:
@@ -16,7 +14,7 @@ namespace MICROGRAD {
             std::vector<ValueNode> value_nodes;
 
 
-            GraphManager() : value_nodes(), {}
+            GraphManager() : value_nodes() {}
 
 
         public:
@@ -38,7 +36,7 @@ namespace MICROGRAD {
 
             Value div(Value lhs,Value rhs);
 
-            Value& operator[](int id){
+            ValueNode& operator[](int id){
                 return value_nodes[id];
             }
 

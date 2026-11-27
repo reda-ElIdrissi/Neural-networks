@@ -1,7 +1,6 @@
 
 
 #include <vector>
-#include "strategies.hpp"
 #include "graphmanager.hpp"
 namespace MICROGRAD {
 

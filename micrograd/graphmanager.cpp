@@ -1,8 +1,13 @@
-#include "graphmanager.hpp"
+#include <algorithm>
+#include <deque>
+
+#include "value.hpp"
 
 namespace MICROGRAD {
 
-    static GraphManager& GraphManager::getCurrent() {
+    GraphManager* GraphManager::graph = nullptr;
+
+    GraphManager& GraphManager::getCurrent() {
         if (!graph) { graph = new GraphManager();}
 
         return *graph;
@@ -12,23 +17,32 @@ namespace MICROGRAD {
         value_nodes.back().grad = 1;
         std::deque<int> next_ids;
         std::vector<int> visited_ids;
-        ValueNode& last = value_nodes.back();
-        while(nextIds.size()){
+        ValueNode* last = &value_nodes.back();
 
+        do{
 
-            if (last.left_child!=-1){
-                next_ids.push_back(last.left_child);
+            int l_id = last->left_child;
+            int r_id = last->right_child;
+
+            if (l_id!=-1 && std::find(visited_ids.begin(), visited_ids.end(), l_id) == visited_ids.end()){
+                next_ids.push_back(l_id);
             }
-            if (last.right_child!=-1){
-                next_ids.push_back(last.right_child);
+
+            if (std::find(visited_ids.begin(), visited_ids.end(), r_id) == visited_ids.end() &&  r_id!=-1){
+                next_ids.push_back(r_id);
+            }
+            if(l_id!=-1 || r_id!=-1){
+                std::visit([&](auto& strategy) {
+                    strategy(value_nodes[l_id!=-1?l_id:0], value_nodes[r_id!=-1?r_id:0], *last);
+                }, last->strategy);
             }
 
 
-            last.strategy((*this), last);
-            last = value_nodes[nextIds.back()];
+            last = &value_nodes[next_ids.back()];
+            visited_ids.push_back(next_ids.back());
             next_ids.pop_back();
 
-        }
+        }while(next_ids.size());
     }
 
     Value GraphManager::newNode(float _data){
@@ -46,7 +60,7 @@ namespace MICROGRAD {
         unsigned int out_id = value_nodes.size();
 
 
-        value_nodes.push_back(ValueNode node{value_nodes[l_id] + value_nodes[r_id],'+', 0, l_id, r_id, AddBackwardPropStrategy});
+        value_nodes.push_back(ValueNode{value_nodes[l_id].data + value_nodes[r_id].data,'+', 0, l_id, r_id, AddBackwardPropStrategy{}});
         return Value(out_id);
     }
 
@@ -57,7 +71,7 @@ namespace MICROGRAD {
         unsigned int out_id = value_nodes.size();
 
 
-        value_nodes.push_back(ValueNode node{value_nodes[l_id] - value_nodes[r_id],'-', 0, l_id, r_id, SubBackwardPropStrategy});
+        value_nodes.push_back(ValueNode{value_nodes[l_id].data - value_nodes[r_id].data,'-', 0, l_id, r_id, SubBackwardPropStrategy{}});
         return Value(out_id);
     }
 
@@ -70,7 +84,7 @@ namespace MICROGRAD {
         unsigned int out_id = value_nodes.size();
 
 
-        value_nodes.push_back(ValueNode node{value_nodes[l_id] * value_nodes[r_id],'*', 0, l_id, r_id, MultBackwardPropStrategy});
+        value_nodes.push_back(ValueNode{value_nodes[l_id].data * value_nodes[r_id].data,'*', 0, l_id, r_id, MultBackwardPropStrategy{}});
         return Value(out_id);
     }
 
@@ -81,7 +95,7 @@ namespace MICROGRAD {
         unsigned int out_id = value_nodes.size();
 
 
-        value_nodes.push_back(ValueNode node{value_nodes[l_id] / value_nodes[r_id],'/', 0, l_id, r_id, DivBackwardPropStrategy});
+        value_nodes.push_back(ValueNode{value_nodes[l_id].data / value_nodes[r_id].data,'/', 0, l_id, r_id, DivBackwardPropStrategy{}});
         return Value(out_id);
     }
 
