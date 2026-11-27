@@ -13,8 +13,15 @@ namespace MICROGRAD {
             static GraphManager* graph;
             std::vector<ValueNode> value_nodes;
 
+            //a implementer
+            int target id = -1;
+
 
             GraphManager() : value_nodes() {}
+
+            ValueNode& operator[](int id){
+                return value_nodes[id];
+            }
 
 
         public:
@@ -26,6 +33,8 @@ namespace MICROGRAD {
 
             Value newNode(float _data);
 
+            void setTarget(Value& val);
+
             Value add(Value lhs,Value rhs);
 
             Value sub(Value lhs,Value rhs);
@@ -36,9 +45,7 @@ namespace MICROGRAD {
 
             Value div(Value lhs,Value rhs);
 
-            ValueNode& operator[](int id){
-                return value_nodes[id];
-            }
+
 
     };
 }

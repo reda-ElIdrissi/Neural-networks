@@ -37,7 +37,7 @@ namespace MICROGRAD {
         float data;
 
         char op = '\0';
-        float grad;
+        float grad = 0;
         int left_child = -1;
         int right_child = -1;
         std::variant<AddBackwardPropStrategy,

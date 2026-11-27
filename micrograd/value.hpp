@@ -7,16 +7,18 @@ namespace MICROGRAD {
 
     class Value {
 
+        friend class GraphManager;
 
         private:
 
             int id;
 
-
-        public:
             Value(int _id) : id(_id) {}
 
-            inline int getId(){return id;}
+        public:
+
+
+            inline int getId() const{return id;}
 
             Value operator+(const Value& rhs);
 

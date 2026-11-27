@@ -3,6 +3,8 @@
 
 namespace MICROGRAD {
 
+
+
     Value Value::operator+(const Value& rhs){
         return GraphManager::getCurrent().add(*this, rhs);
     }

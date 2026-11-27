@@ -1,5 +1,4 @@
-#include <algorithm>
-#include <deque>
+
 
 #include "value.hpp"
 
@@ -13,36 +12,48 @@ namespace MICROGRAD {
         return *graph;
     }
 
+    void GraphManager::setTarget(Value& val){
+        target = val.id;
+    }
+
     void GraphManager::backPropagate(){
+
+        int _size = value_nodes.size();
+
+        if(!_size) return;
+
+        if (target == -1) target = _size - 1;
+
         value_nodes.back().grad = 1;
-        std::deque<int> next_ids;
-        std::vector<int> visited_ids;
-        ValueNode* last = &value_nodes.back();
 
-        do{
+        std::vector<int> next_id{_size-1};
 
-            int l_id = last->left_child;
-            int r_id = last->right_child;
+        for(int i = target; i >0; i--){
 
-            if (l_id!=-1 && std::find(visited_ids.begin(), visited_ids.end(), l_id) == visited_ids.end()){
-                next_ids.push_back(l_id);
-            }
 
-            if (std::find(visited_ids.begin(), visited_ids.end(), r_id) == visited_ids.end() &&  r_id!=-1){
-                next_ids.push_back(r_id);
-            }
+            auto it = std::find(next_ids.begin(), next_ids.end(), i);
+
+            if(it == next_ids.end()) continue;
+
+            next_ids.erase(it);
+
+            ValueNode& current_node = value_nodes[i];
+
+            int l_id = current_node.left_child;
+            int r_id = current_node.right_child;
+
+            if(l_id != -1) next_id.push_back(l_id);
+            if(r_id != -1) next_id.push_back(r_id);
+
+
             if(l_id!=-1 || r_id!=-1){
                 std::visit([&](auto& strategy) {
-                    strategy(value_nodes[l_id!=-1?l_id:0], value_nodes[r_id!=-1?r_id:0], *last);
-                }, last->strategy);
+                    strategy(value_nodes[l_id!=-1?l_id:0], value_nodes[r_id!=-1?r_id:0], current_node);
+                }, current_node.strategy);
             }
 
 
-            last = &value_nodes[next_ids.back()];
-            visited_ids.push_back(next_ids.back());
-            next_ids.pop_back();
-
-        }while(next_ids.size());
+        }
     }
 
     Value GraphManager::newNode(float _data){
