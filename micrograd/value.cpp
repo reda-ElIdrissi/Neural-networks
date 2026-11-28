@@ -22,4 +22,13 @@ namespace MICROGRAD {
         return GraphManager::getCurrent().div(*this, rhs);
     }
 
+    void Value::operator()(float _val){
+
+        GraphManager::getCurrent()[id].data = _val;
+    }
+
+    void Value::keepGrad(const bool& _clear){
+        GraphManager::getCurrent()[id].clear = _clear;
+    }
+
 }

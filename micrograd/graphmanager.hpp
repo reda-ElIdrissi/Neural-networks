@@ -13,23 +13,47 @@ namespace MICROGRAD {
             static GraphManager* graph;
             std::vector<ValueNode> value_nodes;
 
-            //a implementer
-            int target id = -1;
 
+            int target = -1;
 
+            unsigned int pass_number = 0;
+
+            //if true, reset grad de tout les weight pendant le prochain backward pass
+            bool clearWeightGrad = false;
             GraphManager() : value_nodes() {}
 
             ValueNode& operator[](int id){
                 return value_nodes[id];
             }
 
+            inline double parse(double lhs ,char _expr, double rhs){
+                switch (_expr){
+                    case '+': return lhs + rhs;
+                    case '-': return lhs - rhs;
+                    case '*': return lhs * rhs;
+                    case '/': return lhs / rhs;
 
+                }
+
+            }
+
+            void resetChildrenGrad(ValueNode* l_node, ValueNode* r_node);
+
+            friend class Value;
         public:
 
+            void clear();//clear + forward pass
+            void clearAll();
+
+            inline unsigned long size(){return value_nodes.size();}
 
             static GraphManager& getCurrent();
 
             void backPropagate();
+
+            void forward();
+
+            void forward(const Value& _val);
 
             Value newNode(float _data);
 

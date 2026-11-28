@@ -34,7 +34,7 @@ namespace MICROGRAD {
 
     struct ValueNode {
 
-        float data;
+        double data;
 
         char op = '\0';
         float grad = 0;
@@ -44,6 +44,9 @@ namespace MICROGRAD {
                     MultBackwardPropStrategy,
                     SubBackwardPropStrategy,
                     DivBackwardPropStrategy> strategy;
+
+        bool clear = true;
+        bool was_cleared = false;
 
     };
 

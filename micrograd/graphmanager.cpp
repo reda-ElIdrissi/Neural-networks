@@ -1,5 +1,5 @@
 
-
+#include <algorithm>
 #include "value.hpp"
 
 namespace MICROGRAD {
@@ -16,44 +16,83 @@ namespace MICROGRAD {
         target = val.id;
     }
 
+    void GraphManager::resetChildrenGrad(ValueNode* l_node, ValueNode* r_node){
+        if(l_node!=nullptr && l_node.clear && !l_node.was_cleared){
+            l_node.grad = 0;
+        }
+
+        if(r_node!=nullptr && r_node.clear && !r_node.was_cleared){
+            r_node.grad = 0;
+        }
+    }
+
     void GraphManager::backPropagate(){
+        bool target_not_defined = false;
 
         int _size = value_nodes.size();
 
         if(!_size) return;
 
-        if (target == -1) target = _size - 1;
+        if (target == -1) {target_not_defined = true;target = _size - 1;}
 
-        value_nodes.back().grad = 1;
+        value_nodes[target].grad = 1;
 
-        std::vector<int> next_id{_size-1};
+        //pour eviter dead-ends
+        int next_id = target;
 
-        for(int i = target; i >0; i--){
+        for(int i = target; i > 0; i--){
 
 
-            auto it = std::find(next_ids.begin(), next_ids.end(), i);
-
-            if(it == next_ids.end()) continue;
-
-            next_ids.erase(it);
+            if(i>next_id){
+                continue;
+            }
 
             ValueNode& current_node = value_nodes[i];
 
             int l_id = current_node.left_child;
             int r_id = current_node.right_child;
 
-            if(l_id != -1) next_id.push_back(l_id);
-            if(r_id != -1) next_id.push_back(r_id);
+            //new
+
+            ValueNode* l_node = l_id!=-1?&value_nodes[l_id] : nullptr;
+            ValueNode* r_node =  r_id!=-1?&value_nodes[r_id] : nullptr;
+
+            next_id = std::max(current_node.left_child, current_node.right_child);
+
+            //plusieurs backward pass = il faut reset les Value non weight
+            if(pass_number > 0 ){
+                resetChildrenGrad(l_node, r_node);
+            }
 
 
             if(l_id!=-1 || r_id!=-1){
                 std::visit([&](auto& strategy) {
-                    strategy(value_nodes[l_id!=-1?l_id:0], value_nodes[r_id!=-1?r_id:0], current_node);
+                    strategy(l_node!=nullptr?*l_node:value_nodes[0], r_node!=nullptr?*l_node:value_nodes[0], current_node);
                 }, current_node.strategy);
             }
 
 
         }
+        if(target_not_defined) target = -1;
+        pass_number++;
+    }
+
+    void GraphManager::forward(const Value& _val){
+
+        unsigned long start_id = _val.id;
+        unsigned long end_id = value_nodes.size()-1;
+
+        for(unsigned long i = start_id+1; i <= end_id; i++){
+            ValueNode& current_node = value_nodes[i];
+            ValueNode& l_node = value_nodes[current_node.left_child];
+            ValueNode& r_node = value_nodes[current_node.right_child];
+
+            current_node.data = parse(l_node.data, current_node.op, r_node.data);
+        }
+    }
+
+    void GraphManager::forward(){
+        forward(value_nodes[0]);
     }
 
     Value GraphManager::newNode(float _data){

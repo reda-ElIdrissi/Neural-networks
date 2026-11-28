@@ -11,9 +11,9 @@ namespace MICROGRAD {
 
         private:
 
-            int id;
+            long id;
 
-            Value(int _id) : id(_id) {}
+            Value(long _id) : id(_id) {}
 
         public:
 
@@ -28,6 +28,10 @@ namespace MICROGRAD {
             Value operator*(const Value& rhs);
 
             Value operator/(const Value& rhs);
+
+            void operator()(float _val);
+
+            void keepGrad(const bool& _clear);
 
     };
 }
