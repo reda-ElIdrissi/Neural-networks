@@ -28,7 +28,7 @@ namespace MICROGRAD {
     }
 
     void Value::keepGrad(const bool& _clear){
-        GraphManager::getCurrent()[id].clear = _clear;
+        GraphManager::getCurrent()[id].clear = !_clear;
     }
 
 }

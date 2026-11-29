@@ -17,11 +17,11 @@ namespace MICROGRAD {
     }
 
     void GraphManager::resetChildrenGrad(ValueNode* l_node, ValueNode* r_node){
-        if(l_node!=nullptr && l_node.clear && !l_node.was_cleared){
+        if(l_node!=nullptr && (l_node.clear ||clearWeightGrad) && !l_node.was_cleared){
             l_node.grad = 0;
         }
 
-        if(r_node!=nullptr && r_node.clear && !r_node.was_cleared){
+        if(r_node!=nullptr && (r_node.clear ||clearWeightGrad) && !r_node.was_cleared){
             r_node.grad = 0;
         }
     }
