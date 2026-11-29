@@ -29,8 +29,7 @@ AI-MicroGrad/
 ├── tests/
 │   └── test.cpp          # Tests facultatifs
 ├── CMakeLists.txt
-├── README.md
-└── build/                # Généré par CMake (à ignorer dans Git)
+└── README.md
 ```
 
 | Composant | Rôle |
