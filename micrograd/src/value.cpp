@@ -1,4 +1,5 @@
 #include "value.hpp"
+#include "graphmanager.hpp"
 
 
 namespace MICROGRAD {
@@ -28,7 +29,9 @@ namespace MICROGRAD {
     }
 
     void Value::keepGrad(const bool& _clear){
-        GraphManager::getCurrent()[id].clear = !_clear;
+        ValueNode& value_node = GraphManager::getCurrent()[id];
+        if(value_node.left_child == -1 && value_node.right_child == -1)
+        value_node.clear = !_clear;
     }
 
     double Value::getGradient(){

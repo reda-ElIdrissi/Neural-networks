@@ -1,3 +1,4 @@
+#pragma once
 #include <variant>
 
 namespace MICROGRAD {
@@ -45,8 +46,8 @@ namespace MICROGRAD {
                     SubBackwardPropStrategy,
                     DivBackwardPropStrategy> strategy;
 
+        //clear = false => noeud persistent + feuille
         bool clear = true;
-        bool was_cleared = false;
 
     };
 

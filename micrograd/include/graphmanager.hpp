@@ -1,6 +1,6 @@
-
+#pragma once
 #include <vector>
-
+#include <stdexcept>
 #include "nodes.hpp"
 
 namespace MICROGRAD {
@@ -11,14 +11,12 @@ namespace MICROGRAD {
         private:
 
             static GraphManager* graph;
-            std::vector<ValueNode> value_nodes;
 
+            std::vector<ValueNode> value_nodes;
 
             int target = -1;
 
-            unsigned int pass_number = 0;
 
-            bool clearWeightGrad = false;
             GraphManager() : value_nodes() {}
 
             ValueNode& operator[](int id){
@@ -31,19 +29,19 @@ namespace MICROGRAD {
                     case '-': return lhs - rhs;
                     case '*': return lhs * rhs;
                     case '/': return lhs / rhs;
-                        //default : return
+                    default : throw std::invalid_argument( "received negative value" );
+                              break;
 
                 }
 
             }
 
-            void resetChildrenGrad(ValueNode* l_node, ValueNode* r_node);
-
-
             friend class Value;
+
         public:
 
             void clearAllGrad();
+            void clearNonPersistentGad();
             void clearAllData();
             void clearAll();
 
@@ -55,7 +53,7 @@ namespace MICROGRAD {
 
             void forward();
 
-            void forward(Value _val);
+            void forward(const Value& _val);
 
             Value newNode(double _data);
 
