@@ -29,9 +29,15 @@ namespace MICROGRAD {
 
             Value operator/(const Value& rhs);
 
-            void operator()(float _val);
+            void operator()(double _val);
 
             void keepGrad(const bool& _clear);
+
+            double getGradient();
+
+            double getData();
+
+
 
     };
 }

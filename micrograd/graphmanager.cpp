@@ -17,12 +17,14 @@ namespace MICROGRAD {
     }
 
     void GraphManager::resetChildrenGrad(ValueNode* l_node, ValueNode* r_node){
-        if(l_node!=nullptr && (l_node.clear ||clearWeightGrad) && !l_node.was_cleared){
-            l_node.grad = 0;
+        if(l_node!=nullptr && (l_node->clear ||clearWeightGrad) && !l_node->was_cleared){
+            l_node->grad = 0;
+            l_node->was_cleared = true;
         }
 
-        if(r_node!=nullptr && (r_node.clear ||clearWeightGrad) && !r_node.was_cleared){
-            r_node.grad = 0;
+        if(r_node!=nullptr && (r_node->clear ||clearWeightGrad) && !r_node->was_cleared){
+            r_node->grad = 0;
+            r_node->was_cleared = true;
         }
     }
 
@@ -37,17 +39,18 @@ namespace MICROGRAD {
 
         value_nodes[target].grad = 1;
 
-        //pour eviter dead-ends
-        int next_id = target;
+
 
         for(int i = target; i > 0; i--){
 
 
-            if(i>next_id){
-                continue;
-            }
+
 
             ValueNode& current_node = value_nodes[i];
+
+            
+            //dead end or doesnt contribute to the gradient
+            if(current_node.grad==0) continue;
 
             int l_id = current_node.left_child;
             int r_id = current_node.right_child;
@@ -57,7 +60,9 @@ namespace MICROGRAD {
             ValueNode* l_node = l_id!=-1?&value_nodes[l_id] : nullptr;
             ValueNode* r_node =  r_id!=-1?&value_nodes[r_id] : nullptr;
 
-            next_id = std::max(current_node.left_child, current_node.right_child);
+
+
+
 
             //plusieurs backward pass = il faut reset les Value non weight
             if(pass_number > 0 ){
@@ -67,7 +72,7 @@ namespace MICROGRAD {
 
             if(l_id!=-1 || r_id!=-1){
                 std::visit([&](auto& strategy) {
-                    strategy(l_node!=nullptr?*l_node:value_nodes[0], r_node!=nullptr?*l_node:value_nodes[0], current_node);
+                    strategy(l_node!=nullptr?*l_node:value_nodes[0], r_node!=nullptr?*r_node:value_nodes[0], current_node);
                 }, current_node.strategy);
             }
 
@@ -77,17 +82,24 @@ namespace MICROGRAD {
         pass_number++;
     }
 
-    void GraphManager::forward(const Value& _val){
+    void GraphManager::forward(Value& _val){
 
         unsigned long start_id = _val.id;
         unsigned long end_id = value_nodes.size()-1;
 
         for(unsigned long i = start_id+1; i <= end_id; i++){
             ValueNode& current_node = value_nodes[i];
-            ValueNode& l_node = value_nodes[current_node.left_child];
-            ValueNode& r_node = value_nodes[current_node.right_child];
 
-            current_node.data = parse(l_node.data, current_node.op, r_node.data);
+            current_node.was_cleared = false;
+
+            if(current_node.left_child!=-1 ||current_node.right_child!=-1)
+            current_node.data = parse(current_node.left_child!=-1?value_nodes[current_node.left_child].data:0, current_node.op, current_node.right_child!=-1?value_nodes[current_node.right_child].data:0);
+        }
+    }
+
+    void GraphManager::clearAllGrad(){
+        for(unsigned long i = 0; i < value_nodes.size();i++){
+            value_nodes[i].grad = 0;
         }
     }
 
@@ -95,10 +107,23 @@ namespace MICROGRAD {
         forward(value_nodes[0]);
     }
 
-    Value GraphManager::newNode(float _data){
+    Value GraphManager::newNode(double _data){
         value_nodes.push_back(ValueNode{_data});
 
         return Value(value_nodes.size()-1);
+    }
+
+    void GraphManager::clearAllData(){
+        for(unsigned long i = 0; i < value_nodes.size();i++){
+            value_nodes[i].data = 0;
+        }
+    }
+
+    void GraphManager::clearAll(){
+        for(unsigned long i = 0; i < value_nodes.size();i++){
+            value_nodes[i].grad = 0;
+            value_nodes[i].data = 0;
+        }
     }
 
 

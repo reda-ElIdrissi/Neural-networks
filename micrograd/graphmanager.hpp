@@ -18,7 +18,6 @@ namespace MICROGRAD {
 
             unsigned int pass_number = 0;
 
-            //if true, reset grad de tout les weight pendant le prochain backward pass
             bool clearWeightGrad = false;
             GraphManager() : value_nodes() {}
 
@@ -32,6 +31,7 @@ namespace MICROGRAD {
                     case '-': return lhs - rhs;
                     case '*': return lhs * rhs;
                     case '/': return lhs / rhs;
+                        //default : return
 
                 }
 
@@ -39,10 +39,12 @@ namespace MICROGRAD {
 
             void resetChildrenGrad(ValueNode* l_node, ValueNode* r_node);
 
+
             friend class Value;
         public:
 
-            void clear();//clear + forward pass
+            void clearAllGrad();
+            void clearAllData();
             void clearAll();
 
             inline unsigned long size(){return value_nodes.size();}
@@ -53,9 +55,9 @@ namespace MICROGRAD {
 
             void forward();
 
-            void forward(const Value& _val);
+            void forward(Value _val);
 
-            Value newNode(float _data);
+            Value newNode(double _data);
 
             void setTarget(Value& val);
 
