@@ -6,39 +6,48 @@ namespace MICROGRAD {
 
 
 
-    Value Value::operator+(const Value& rhs){
+    Value Value::operator+(const Value& rhs) const{
         return GraphManager::getCurrent().add(*this, rhs);
     }
 
-    Value Value::operator-(const Value& rhs){
+    Value Value::operator-(const Value& rhs) const{
         return GraphManager::getCurrent().sub(*this, rhs);
     }
 
 
-    Value Value::operator*(const Value& rhs){
+    Value Value::operator*(const Value& rhs) const{
         return GraphManager::getCurrent().mult(*this, rhs);
     }
 
-    Value Value::operator/(const Value& rhs){
+    Value Value::operator/(const Value& rhs) const{
         return GraphManager::getCurrent().div(*this, rhs);
     }
 
-    void Value::operator()(double _val){
+     Value Value::tanh() const{
+         return GraphManager::getCurrent().tanh(*this);
+     }
+
+     Value Value::GeLU() const{
+         return GraphManager::getCurrent().GeLU(*this);
+     }
+
+    void Value::operator()(double _val) const{
 
         GraphManager::getCurrent()[id].data = _val;
     }
 
-    void Value::keepGrad(const bool& _clear){
+
+    void Value::keepGrad(const bool& _clear) const{
         ValueNode& value_node = GraphManager::getCurrent()[id];
         if(value_node.left_child == -1 && value_node.right_child == -1)
         value_node.clear = !_clear;
     }
 
-    double Value::getGradient(){
+    double Value::getGradient() const{
         return GraphManager::getCurrent()[id].grad;
     }
 
-    double Value::getData(){
+    double Value::getData() const{
         return GraphManager::getCurrent()[id].data;
     }
 

@@ -1,9 +1,23 @@
 #pragma once
 #include <variant>
-
+#include <cmath>
+#include "normal.hpp"
 namespace MICROGRAD {
+
     struct ValueNode;
 
+    class GeLUBackwardPropStrategy{
+        public:
+            GeLUBackwardPropStrategy() {}
+            void operator()(ValueNode& l_val, ValueNode& r_val, ValueNode& val);
+
+    };
+
+    class tanhBackwardPropStrategy{
+      public:
+          tanhBackwardPropStrategy() {}
+          void operator()(ValueNode& l_val, ValueNode& r_val, ValueNode& val);
+    };
     class AddBackwardPropStrategy {
         public:
             AddBackwardPropStrategy() {}
@@ -41,10 +55,13 @@ namespace MICROGRAD {
         double grad = 0;
         int left_child = -1;
         int right_child = -1;
+
         std::variant<AddBackwardPropStrategy,
                     MultBackwardPropStrategy,
                     SubBackwardPropStrategy,
-                    DivBackwardPropStrategy> strategy;
+                    DivBackwardPropStrategy,
+                    tanhBackwardPropStrategy,
+                    GeLUBackwardPropStrategy> strategy;
 
         //clear = false => noeud persistent + feuille
         bool clear = true;
@@ -54,6 +71,16 @@ namespace MICROGRAD {
     inline void AddBackwardPropStrategy::operator()(ValueNode& l_val, ValueNode& r_val, ValueNode& val) {
         l_val.grad += val.grad;
         r_val.grad += val.grad;
+    }
+    inline void tanhBackwardPropStrategy::operator()(ValueNode& l_val, ValueNode& r_val, ValueNode& val) {
+
+        r_val.grad += val.grad*(1-val.data*val.data);
+    }
+
+    inline void GeLUBackwardPropStrategy::operator()(ValueNode& l_val, ValueNode& r_val, ValueNode& val) {
+        constexpr double inv_sqrt2 = 0.70710678118654752440;
+        constexpr double inv_sqrtpi = 0.564189583547756286948079451560772586;
+        r_val.grad += val.grad*(normal_cdf(r_val.data) + r_val.data*std::exp(-r_val.data*r_val.data/2)*(inv_sqrtpi*inv_sqrt2));
     }
 
     inline void MultBackwardPropStrategy::operator()(ValueNode& l_val, ValueNode& r_val, ValueNode& val) {

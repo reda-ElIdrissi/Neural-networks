@@ -1,0 +1,52 @@
+#pragma once
+#include <vector>
+#include "neurone.hpp"
+#include <variant>
+
+namespace NEURAL{
+
+
+
+    class tanhActivFunc{
+        public:
+            MICROGRAD::Value operator()(const MICROGRAD::Value& rhs) const;
+    };
+
+    class GeLUActivFunc{
+        public:
+            MICROGRAD::Value operator()(const MICROGRAD::Value& rhs) const;
+    };
+
+    using Activation = std::variant<tanhActivFunc, GeLUActivFunc>;
+    
+    class Layer{
+        private:
+            std::vector<Neurone> neurones;
+            Activation activation_strategy;
+            std::vector<MICROGRAD::Value> outputs;
+        public:
+
+
+            //                  nombre de poid |        nombre de neurone
+            Layer(unsigned long input_size, unsigned long output_size , Activation strategy);
+            //iterate on each neurone avec neurone(outputs)
+
+            void connect(const std::vector<MICROGRAD::Value>& inputs);
+
+            const std::vector<MICROGRAD::Value>& getOutputs() const;
+
+
+
+            std::vector<MICROGRAD::Value> parameters();
+    };
+
+    inline  MICROGRAD::Value tanhActivFunc::operator()(const MICROGRAD::Value& rhs) const{
+        return rhs.tanh();
+    }
+
+    inline  MICROGRAD::Value GeLUActivFunc::operator()(const MICROGRAD::Value& rhs) const{
+        return rhs.GeLU();
+    }
+
+    
+}

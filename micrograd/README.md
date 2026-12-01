@@ -56,7 +56,7 @@ Toutes les commandes suivantes sont à exécuter depuis la racine du projet, là
 ### Compiler uniquement le moteur
 
 ```bash
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug -DNEURAL_BUILD=OFF
 cmake --build build --config Debug
 ```
 
@@ -64,10 +64,10 @@ Sur une nouvelle configuration, ces commandes produisent une bibliothèque stati
 
 ### Compiler la démonstration et les tests
 
-Placer le programme de démonstration dans `src/main.cpp` et le fichier de tests fourni dans `tests/test.cpp`, puis activer les deux options :
+La démonstration et les tests du moteur se trouvent dans `micrograd/src/main.cpp` et `micrograd/tests/test.cpp`. Activer les deux options depuis la racine du dépôt.
 
 ```bash
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug -DMICROGRAD_BUILD_EXAMPLE=ON -DBUILD_TESTING=ON
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug -DNEURAL_BUILD=OFF -DMICROGRAD_BUILD_EXAMPLE=ON -DBUILD_TESTING=ON
 cmake --build build --config Debug
 ctest --test-dir build -C Debug --output-on-failure
 ```
@@ -132,10 +132,10 @@ Après compilation avec l'option `MICROGRAD_BUILD_EXAMPLE=ON`, lancer la démons
 
 Avec un générateur multi-configuration, `--config Debug` sélectionne la configuration à compiler ; `CMAKE_BUILD_TYPE` concerne principalement les générateurs mono-configuration. Pour une compilation optimisée, utiliser `Release` de manière cohérente dans les commandes de configuration, de build et de test.
 
-Il est également possible de compiler sans CMake, avec GCC et la nouvelle arborescence :
+Pour compiler directement avec GCC, exécuter cette commande depuis le dossier `micrograd/`.
 
 ```bash
-g++ -std=c++17 -Iinclude src/value.cpp src/graphmanager.cpp src/main.cpp -o micrograd_demo
+g++ -std=c++17 -Iinclude src/value.cpp src/graphmanager.cpp src/normal.cpp src/main.cpp -o micrograd_demo
 ```
 
 Sous Windows, ajouter l'extension `.exe` au fichier de sortie et le lancer depuis PowerShell.
@@ -277,7 +277,7 @@ Les tests sont indépendants du programme de démonstration. Le fichier `tests/t
 Activer et exécuter les tests avec CMake et CTest :
 
 ```bash
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=ON
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug -DNEURAL_BUILD=OFF -DBUILD_TESTING=ON
 cmake --build build --config Debug
 ctest --test-dir build -C Debug --output-on-failure
 ```

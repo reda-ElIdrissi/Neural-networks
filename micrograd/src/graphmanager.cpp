@@ -1,6 +1,8 @@
 #include <variant>
 #include "value.hpp"
 #include "graphmanager.hpp"
+
+
 namespace MICROGRAD {
 
     GraphManager* GraphManager::graph = nullptr;
@@ -120,7 +122,7 @@ namespace MICROGRAD {
 
 
 
-    Value GraphManager::add(Value lhs,Value rhs){
+    Value GraphManager::add(const Value lhs,const Value rhs){
         int l_id = lhs.getId();
         int r_id = rhs.getId();
 
@@ -131,7 +133,7 @@ namespace MICROGRAD {
         return Value(out_id);
     }
 
-    Value GraphManager::sub(Value lhs,Value rhs){
+    Value GraphManager::sub(const Value lhs,const Value rhs){
         int l_id = lhs.getId();
         int r_id = rhs.getId();
 
@@ -144,7 +146,7 @@ namespace MICROGRAD {
 
 
 
-    Value GraphManager::mult(Value lhs,Value rhs){
+    Value GraphManager::mult(const Value lhs,const Value rhs){
         int l_id = lhs.getId();
         int r_id = rhs.getId();
 
@@ -155,7 +157,7 @@ namespace MICROGRAD {
         return Value(out_id);
     }
 
-    Value GraphManager::div(Value lhs,Value rhs){
+    Value GraphManager::div(const Value lhs,const Value rhs){
         int l_id = lhs.getId();
         int r_id = rhs.getId();
 
@@ -163,6 +165,31 @@ namespace MICROGRAD {
 
 
         value_nodes.push_back(ValueNode{value_nodes[l_id].data / value_nodes[r_id].data,'/', 0, l_id, r_id, DivBackwardPropStrategy{}});
+        return Value(out_id);
+    }
+
+    Value GraphManager::tanh( const Value rhs){
+        int l_id = -1;
+        int r_id = rhs.getId();
+
+        unsigned int out_id = value_nodes.size();
+
+
+        value_nodes.push_back(ValueNode{std::tanh(value_nodes[r_id].data) ,'t', 0, l_id, r_id, tanhBackwardPropStrategy{}});
+
+        return Value(out_id);
+
+    }
+
+    Value GraphManager::GeLU( const Value rhs ){
+        int l_id = -1;
+        int r_id = rhs.getId();
+
+        unsigned int out_id = value_nodes.size();
+
+
+        value_nodes.push_back(ValueNode{normal_cdf(value_nodes[r_id].data)*value_nodes[r_id].data ,'g', 0, l_id, r_id, GeLUBackwardPropStrategy{}});
+
         return Value(out_id);
     }
 

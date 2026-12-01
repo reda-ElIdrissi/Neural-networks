@@ -18,22 +18,26 @@ namespace MICROGRAD {
 
             inline int getId() const{return id;}
 
-            Value operator+(const Value& rhs);
+            Value operator+(const Value& rhs ) const;
 
-            Value operator-(const Value& rhs);
+            Value operator-(const Value& rhs) const;
 
 
-            Value operator*(const Value& rhs);
+            Value operator*(const Value& rhs) const;
 
-            Value operator/(const Value& rhs);
+            Value operator/(const Value& rhs) const;
 
-            void operator()(double _val);
+            Value tanh() const;
 
-            void keepGrad(const bool& _clear);
+            Value GeLU() const;
 
-            double getGradient();
+            void operator()(double _val) const;
 
-            double getData();
+            void keepGrad(const bool& _clear) const;
+
+            double getGradient() const;
+
+            double getData() const;
 
 
 

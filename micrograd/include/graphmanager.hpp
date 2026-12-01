@@ -2,6 +2,8 @@
 #include <vector>
 #include <stdexcept>
 #include "nodes.hpp"
+#include "normal.hpp"
+#include <cmath>
 
 namespace MICROGRAD {
 
@@ -29,6 +31,8 @@ namespace MICROGRAD {
                     case '-': return lhs - rhs;
                     case '*': return lhs * rhs;
                     case '/': return lhs / rhs;
+                    case 't': return std::tanh(rhs);
+                    case 'g': return normal_cdf(rhs)*rhs;
                     default : throw std::invalid_argument( "received negative value" );
                               break;
 
@@ -59,15 +63,17 @@ namespace MICROGRAD {
 
             void setTarget(Value& val);
 
-            Value add(Value lhs,Value rhs);
+            Value add( const Value lhs,const Value rhs);
 
-            Value sub(Value lhs,Value rhs);
+            Value sub( const Value lhs,const Value rhs);
 
+            Value tanh( const Value rhs );
 
+            Value GeLU( const Value rhs );
 
-            Value mult(Value lhs,Value rhs);
+            Value mult( const Value lhs,const Value rhs);
 
-            Value div(Value lhs,Value rhs);
+            Value div(const Value lhs,const Value rhs);
 
 
 

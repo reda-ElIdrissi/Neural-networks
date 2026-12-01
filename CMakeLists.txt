@@ -5,6 +5,7 @@ project(AI_MicroGrad LANGUAGES CXX)
 add_library(micrograd STATIC
     micrograd/src/value.cpp
     micrograd/src/graphmanager.cpp
+    micrograd/src/normal.cpp
 )
 target_include_directories(micrograd PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/micrograd/include")
 target_compile_features(micrograd PUBLIC cxx_std_17)
@@ -19,7 +20,7 @@ if(MICROGRAD_BUILD_EXAMPLE)
 endif()
 
 # Optional tests (one fresh process per scenario, because the graph is global).
-option(BUILD_TESTING "Build the MicroGrad tests" OFF)
+option(BUILD_TESTING "Build tests for the enabled modules" OFF)
 include(CTest)
 if(BUILD_TESTING)
     add_executable(micrograd_tests micrograd/tests/test.cpp)
@@ -40,4 +41,9 @@ if(BUILD_TESTING)
     )
         add_test(NAME ${test_name} COMMAND micrograd_tests ${test_name})
     endforeach()
+endif()
+
+option(NEURAL_BUILD "Build the neural network library" ON)
+if(NEURAL_BUILD)
+    add_subdirectory(neural)
 endif()
