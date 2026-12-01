@@ -1,6 +1,6 @@
 # AI-MicroGrad
 
-Ce projet C++17 relie deux niveaux de calcul. Le moteur `micrograd` enregistre des opérations sur des scalaires et calcule leurs dérivées par rétropropagation. La bibliothèque `neural` utilise ces mêmes opérations pour construire des réseaux de neurones entièrement connectés. Une sortie du réseau peut ainsi servir directement à définir une fonction de perte dans le graphe.
+Ce projet C++17 relie deux niveaux de calcul. Le moteur `micrograd` enregistre des opérations sur des scalaires et calcule leurs dérivées par rétropropagation. La bibliothèque `neural` utilise ces mêmes opérations pour construire des réseaux de neurones entièrement connectés et recalculer leurs prédictions quand les entrées changent.
 
 | Module | Pour commencer |
 | --- | --- |
@@ -43,8 +43,7 @@ Les [tests du moteur](micrograd/tests/test.cpp) vérifient les opérations, le r
 
 | Scénario du réseau | Vérification |
 | --- | --- |
-| `neural_prediction` | Compare les deux sorties d’un réseau tanh → GeLU à un calcul de référence, puis change les entrées et vérifie la réutilisation du graphe. |
-| `neural_training` | Compare le gradient de chaque poids et biais à une différence finie, puis vérifie qu’un pas de descente réduit la perte. |
+| `neural_prediction` | Compare les deux sorties d’un réseau tanh → GeLU à un calcul de référence et vérifie que les mêmes nœuds de sortie sont utilisés après un changement des entrées. |
 | `neural_validation` | Vérifie le rejet des dimensions et nombres d’activations invalides, ainsi que la conservation des entrées après une mise à jour rejetée. |
 
-Pour exécuter uniquement ces trois scénarios, utiliser `ctest --test-dir build -C Release -R "^neural_" --output-on-failure`. Avec `NEURAL_BUILD=OFF` et `BUILD_TESTING=ON`, CTest exécute uniquement les tests du moteur.
+Pour exécuter les deux scénarios du réseau, utiliser `ctest --test-dir build -C Release -R "^neural_" --output-on-failure`. Avec `NEURAL_BUILD=OFF` et `BUILD_TESTING=ON`, CTest exécute uniquement les tests du moteur.

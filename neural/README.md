@@ -1,6 +1,6 @@
 # Neural
 
-`neural` permet de construire un réseau de neurones entièrement connecté en C++17. Chaque couche applique une fonction d’activation à la sortie de ses neurones. Les poids, les biais et les résultats intermédiaires sont des `MICROGRAD::Value` dans le même graphe de calcul. On peut donc relier une prédiction à une fonction de perte et calculer les gradients jusqu’aux poids de la première couche. [Documentation du moteur MicroGrad](../micrograd/README.md)
+`neural` permet de construire un réseau de neurones entièrement connecté en C++17 et de calculer ses prédictions. Chaque couche applique une activation à la sortie de ses neurones. Le réseau relie les couches une fois dans le graphe de MicroGrad et réutilise ces connexions à chaque changement d’entrée. [Documentation du moteur MicroGrad](../micrograd/README.md)
 
 ## Architecture
 
@@ -72,41 +72,16 @@ Lancer `./exemple_neural` sous Linux ou macOS, ou `.\exemple_neural.exe` dans Po
 | `reseau.getDepth()` | Retourne le nombre de couches, couche de sortie comprise. |
 | `reseau.setInputs(valeurs)` | Écrit les nouvelles valeurs dans les nœuds d’entrée existants. |
 | `reseau.predict()` | Lance un `forward()` sur le graphe global et retourne les sorties sous forme de `std::vector<double>`. |
-| `reseau.getOutputs()` | Donne accès aux `Value` de la dernière couche, par référence constante. Ces valeurs peuvent participer à d’autres opérations du graphe. |
+| `reseau.getOutputs()` | Renvoie une référence constante au vecteur des `Value` de la dernière couche. Après un changement d’entrée, appeler `predict()` pour actualiser leurs valeurs. |
 | `reseau.parameters()` | Retourne les paramètres dans l’ordre des couches, puis des neurones. Pour chaque neurone, les poids précèdent le biais. |
 
 Le constructeur attend au moins une entrée, au moins une couche, des largeurs strictement positives et autant d’activations que de couches. Une dimension invalide déclenche `std::invalid_argument`. Les appels suivants à `setInputs()` doivent conserver le nombre d’entrées initial.
 
 Le constructeur appelle `Layer::connect()` pour créer les opérations du graphe. Pour traiter un nouvel exemple, appeler `setInputs()` puis `predict()` suffit. Un nouvel appel à `connect()` construirait de nouvelles opérations.
 
-## Un pas de descente de gradient
-
-Pour entraîner le réseau du premier exemple sur une cible scalaire, ajouter `#include "micrograd/include/graphmanager.hpp"` et placer ce bloc à la fin de `main()`. La perte est le carré de l’écart entre la sortie et la cible.
-
-```cpp
-auto& graphe = MICROGRAD::GraphManager::getCurrent();
-auto cible = graphe.newNode(0.8);
-auto erreur = reseau.getOutputs().front() - cible;
-auto perte = erreur * erreur;
-
-graphe.setTarget(perte);
-graphe.forward();
-graphe.clearAllGrad();
-graphe.backPropagate();
-
-const double taux = 0.01;
-for (const auto& parametre : reseau.parameters()) {
-    parametre(parametre.getData() - taux * parametre.getGradient());
-}
-graphe.forward();
-std::cout << "Perte apres mise a jour : " << perte.getData() << '\n';
-```
-
-Les `Value` renvoyées par `parameters()` désignent les nœuds du réseau. Modifier leur donnée met donc à jour les poids et les biais utilisés lors du prochain `forward()`. Pour réutiliser la même perte sur un autre exemple, mettre à jour les entrées avec `setInputs()` et la cible avec `cible(nouvelleValeur)`.
-
 ## Tests du réseau
 
-Le fichier [test/test.cpp](test/test.cpp) regroupe les scénarios `neural_prediction`, `neural_training` et `neural_validation`.
+Le scénario `neural_prediction` vérifie les sorties du réseau pour des paramètres connus, puis après un changement d’entrée. Le scénario `neural_validation` vérifie le rejet des dimensions invalides et des listes d’activations incompatibles avec le nombre de couches. [Fichier des tests](test/test.cpp)
 
 Pour compiler les tests du réseau et les exécuter avec CTest, lancer les commandes suivantes depuis la racine du dépôt.
 
