@@ -170,6 +170,6 @@ Avec `NEURAL_BUILD=OFF` et `BUILD_TESTING=ON`, seuls les dix tests du moteur son
 ## Limites actuelles et prochaines étapes
 
 - Le `GraphManager` est global : plusieurs réseaux partagent le même graphe. `clearAllGrad()` et `Optimizer::zeroGrad()` affectent tous ses nœuds.
-- Le graphe conserve les nœuds ajoutés ; reconstruire le réseau ou appeler à nouveau `Layer::connect()` ajoute des opérations. Le rejet tardif d’une configuration invalide peut également laisser des nœuds inutilisés.
+- Le graphe conserve les nœuds ajoutés ; reconstruire le réseau ou appeler à nouveau `Layer::connect()` ajoute des opérations. 
 - La sélection des activations est limitée à Tanh et GeLU, y compris en sortie ; une activation identité pourra être ajoutée pour la régression.
 - La suite consiste à intégrer des tests dédiés aux activations, à la MSE et à SGD, puis à développer la boucle d’entraînement et la gestion des mini-batchs. XOR constitue un premier cas de validation de bout en bout.
