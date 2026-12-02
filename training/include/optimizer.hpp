@@ -3,7 +3,7 @@
 #include <variant>
  #include <vector>
 
-namespace OPTIMIZER{
+namespace TRAINING{
 
     struct SgdConfig{
         double learning_rate;
@@ -16,7 +16,7 @@ namespace OPTIMIZER{
             using config = SgdConfig;
 
             SGD(double lr) : learning_rate(lr) {}
-            void operator()(const std::vector<MICROGRAD::Value>& parameters);
+            void operator()(const std::vector<MICROGRAD::Value>& parameters, double norm_coeff = 1);
             void setConfig(const config& _config) {learning_rate = _config.learning_rate;}
     };
 
@@ -31,10 +31,11 @@ namespace OPTIMIZER{
 
 
         public:
-            Optimizer(OptimizerStrategy _strat) : strategy(_strat) {}
+            Optimizer(OptimizerStrategy _strat, OptimizerConfig _config) : strategy(_strat) {setConfig(_config);}
 
-            void step(std::vector<MICROGRAD::Value> parameters);
+            void step(std::vector<MICROGRAD::Value> parameters, double norm_coeff = 1);
             void zeroGrad();
             void setConfig(OptimizerConfig _config);
+
     };
 }

@@ -5,25 +5,39 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-# Core engine (no main function).
+# On a fresh build directory, disabling neural also disables training by default.
+# Cached options keep their previous values: set both explicitly when needed.
+option(NEURAL_BUILD "Build the neural network library" ON)
+option(TRAINING_BUILD "Build Loss, Optimizer and Trainer" ${NEURAL_BUILD})
+option(MICROGRAD_BUILD_EXAMPLE "Build the standalone MicroGrad demonstration" OFF)
+option(BUILD_TESTING "Build and register the existing tests" OFF)
+
+if(TRAINING_BUILD AND NOT NEURAL_BUILD)
+    message(FATAL_ERROR
+        "TRAINING_BUILD=ON requires NEURAL_BUILD=ON. "
+        "Enable NEURAL_BUILD or configure with -DTRAINING_BUILD=OFF."
+    )
+endif()
+
+include(CTest)
+
+# Scalar automatic differentiation engine. The demonstration is a separate target.
 add_library(micrograd STATIC
     micrograd/src/value.cpp
     micrograd/src/graphmanager.cpp
     micrograd/src/normal.cpp
 )
-target_include_directories(micrograd PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/micrograd/include")
 target_compile_features(micrograd PUBLIC cxx_std_17)
+target_include_directories(micrograd PUBLIC
+    "${CMAKE_CURRENT_SOURCE_DIR}/micrograd/include"
+)
 
-# Optional standalone demonstration.
-option(MICROGRAD_BUILD_EXAMPLE "Build the example executable" OFF)
 if(MICROGRAD_BUILD_EXAMPLE)
     add_executable(micrograd_demo micrograd/src/main.cpp)
     target_link_libraries(micrograd_demo PRIVATE micrograd)
 endif()
 
-# Optional tests (one fresh process per scenario, because the graph is global).
-option(BUILD_TESTING "Build tests for the enabled modules" OFF)
-include(CTest)
+# Each scenario runs in its own process because GraphManager is global.
 if(BUILD_TESTING)
     add_executable(micrograd_tests micrograd/tests/test.cpp)
     target_link_libraries(micrograd_tests PRIVATE micrograd)
@@ -44,34 +58,26 @@ if(BUILD_TESTING)
     endforeach()
 endif()
 
-# Optional higher-level modules. On a fresh configure, the new options
-# inherit NEURAL_BUILD to preserve the existing core-only build command.
-option(NEURAL_BUILD "Build the neural network library" ON)
-option(LOSS_BUILD "Build the loss function library" ${NEURAL_BUILD})
-option(OPTIMIZER_BUILD "Build the optimizer library" ${NEURAL_BUILD})
-
+# This subdirectory defines neural and, when BUILD_TESTING is ON, neural_tests.
 if(NEURAL_BUILD)
     add_subdirectory(neural)
 endif()
 
-# Loss and optimizer depend only on micrograd, not on neural.
-# The private module roots also resolve the current #include "include/..." paths.
-if(LOSS_BUILD)
-    add_library(loss STATIC loss/src/loss.cpp)
-    target_link_libraries(loss PUBLIC micrograd)
-    target_include_directories(loss PUBLIC
-        "${CMAKE_CURRENT_SOURCE_DIR}"
-        "${CMAKE_CURRENT_SOURCE_DIR}/loss/include"
-        PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/loss"
+# The training module now contains the loss, optimizer and training loop.
+# Public dependencies propagate neural and micrograd to consuming applications.
+if(TRAINING_BUILD)
+    add_library(training STATIC
+        training/src/loss.cpp
+        training/src/optimizer.cpp
+        training/src/trainer.cpp
     )
-endif()
-
-if(OPTIMIZER_BUILD)
-    add_library(optimizer STATIC optimizer/src/optimizer.cpp)
-    target_link_libraries(optimizer PUBLIC micrograd)
-    target_include_directories(optimizer PUBLIC
-        "${CMAKE_CURRENT_SOURCE_DIR}"
-        "${CMAKE_CURRENT_SOURCE_DIR}/optimizer/include"
-        PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/optimizer"
+    target_compile_features(training PUBLIC cxx_std_17)
+    target_link_libraries(training PUBLIC neural)
+    target_include_directories(training
+        PUBLIC
+            "${CMAKE_CURRENT_SOURCE_DIR}"
+            "${CMAKE_CURRENT_SOURCE_DIR}/training/include"
+        PRIVATE
+            "${CMAKE_CURRENT_SOURCE_DIR}/training"
     )
 endif()

@@ -61,7 +61,7 @@ namespace MICROGRAD {
 
             Value newNode(double _data);
 
-            void setTarget(Value& val);
+            void setTarget(const Value& val);
 
             Value add( const Value lhs,const Value rhs);
 

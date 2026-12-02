@@ -33,12 +33,13 @@ namespace NEURAL{
         }
     }
 
-    void Network::setInputs(std::vector<double> _inputs){
-         if(_inputs.size()!=inputs.size())  throw std::invalid_argument("wrong number of inputs");
+    void Network::setInputs(Iter debut_input, Iter fin_input){
+         if(fin_input - debut_input!=inputs.size())  throw std::invalid_argument("wrong number of inputs");
 
-        for(unsigned long i = 0; i < _inputs.size(); i++){
-            inputs[i](_inputs[i]);
-        }
+         for (const auto& input : inputs) {
+                 input(*debut_input);
+                 ++debut_input;
+             }
 
     }
 

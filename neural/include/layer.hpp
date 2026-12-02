@@ -18,7 +18,7 @@ namespace NEURAL{
     };
 
     using Activation = std::variant<tanhActivFunc, GeLUActivFunc>;
-    
+
     class Layer{
         private:
             std::vector<Neurone> neurones;
@@ -35,6 +35,8 @@ namespace NEURAL{
 
             const std::vector<MICROGRAD::Value>& getOutputs() const;
 
+            inline unsigned long getOutputSize() const { return outputs.size(); }
+
 
 
             std::vector<MICROGRAD::Value> parameters();
@@ -48,5 +50,5 @@ namespace NEURAL{
         return rhs.GeLU();
     }
 
-    
+
 }

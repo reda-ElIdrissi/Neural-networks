@@ -4,6 +4,7 @@
 namespace NEURAL{
 
     class Network{
+        using Iter = std::vector<double>::const_iterator;
 
         private:
 
@@ -16,11 +17,15 @@ namespace NEURAL{
 
             Network(std::vector<unsigned long> layer_sizes, std::vector<double> _inputs, std::vector<Activation> activations);
 
-            void setInputs(std::vector<double> _inputs);
+            void setInputs(Iter debut_input, Iter fin_input);
 
             const std::vector<MICROGRAD::Value>& getOutputs() const;
 
             std::vector<double> predict();
+
+            inline unsigned long getInputSize() const {return inputs.size();}
+
+            inline unsigned long getOutputSize() const {return layers.back().getOutputSize();}
 
             inline unsigned long getDepth(){return layers.size();}
 

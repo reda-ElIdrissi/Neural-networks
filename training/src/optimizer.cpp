@@ -1,18 +1,18 @@
 #include "include/optimizer.hpp"
 #include "micrograd/include/graphmanager.hpp"
 
-namespace OPTIMIZER{
+namespace TRAINING{
 
-    void SGD::operator()(const std::vector<MICROGRAD::Value>& parameters){
+    void SGD::operator()(const std::vector<MICROGRAD::Value>& parameters, double norm_coeff){
         for(auto& x : parameters){
-            x(x.getData()-learning_rate*x.getGradient());
+            x(x.getData()-learning_rate*x.getGradient()*norm_coeff);
         }
 
     }
 
-    void Optimizer::step(std::vector<MICROGRAD::Value> parameters){
+    void Optimizer::step(std::vector<MICROGRAD::Value> parameters, double norm_coeff){
         std::visit(
-            [&](auto& strat){strat(parameters);}, strategy
+            [&](auto& strat){strat(parameters, norm_coeff);}, strategy
         );
 
     }
@@ -33,4 +33,6 @@ namespace OPTIMIZER{
                    }
         }, strategy);
     }
+
+
 }

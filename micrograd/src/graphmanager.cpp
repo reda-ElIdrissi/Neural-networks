@@ -13,7 +13,7 @@ namespace MICROGRAD {
         return *graph;
     }
 
-    void GraphManager::setTarget(Value& val){
+    void GraphManager::setTarget(const Value& val){
         target = val.id;
     }
 
