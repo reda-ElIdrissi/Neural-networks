@@ -1,7 +1,7 @@
 #pragma once
 #include "micrograd/include/graphmanager.hpp"
 #include "micrograd/include/value.hpp"
-
+#include <variant>
 namespace LOSS_FUNCTION{
 
     class MSE{
