@@ -58,7 +58,8 @@ void testPrediction() {
 
     checkPrediction(network, 0.5, -0.25);
     const auto firstOutputs = network.getOutputs();
-    network.setInputs({-0.25, 0.75});
+    const std::vector<double> newInputs{-0.25, 0.75};
+    network.setInputs(newInputs.cbegin(), newInputs.cend());
     checkPrediction(network, -0.25, 0.75);
     for (std::size_t i = 0; i < firstOutputs.size(); ++i) {
         expect(firstOutputs[i].getId() == network.getOutputs()[i].getId(), "Output node changed");
@@ -89,7 +90,10 @@ void testValidation() {
     const auto parameters = network.parameters();
     parameters.at(0)(1.0);
     parameters.at(1)(0.0);
-    expectInvalidArgument([&] { network.setInputs({0.0, 1.0}); }, "wrong input size");
+    const std::vector<double> invalidInputs{0.0, 1.0};
+    expectInvalidArgument([&] {
+        network.setInputs(invalidInputs.cbegin(), invalidInputs.cend());
+    }, "wrong input size");
     expectNear(network.predict().at(0), std::tanh(0.5), "Output after rejected input");
 }
 
