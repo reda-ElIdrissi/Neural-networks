@@ -7,7 +7,8 @@ namespace NEURAL {
 
         std::random_device rd;
         std::mt19937 gen(rd());
-        std::uniform_real_distribution<> dis(-1.0, 1.0);
+        const double scale = 1.0 / std::sqrt((double)input_size);
+        std::uniform_real_distribution<> dis(-scale, scale);
         for(unsigned long i = 0; i<input_size ; i++){
 
             MICROGRAD::Value val = MICROGRAD::GraphManager::getCurrent().newNode(dis(gen));
@@ -15,7 +16,7 @@ namespace NEURAL {
             poids.push_back(val) ;
         }
 
-        biais(dis(gen));
+        biais(0.0);
         biais.keepGrad(true);
 
     }
