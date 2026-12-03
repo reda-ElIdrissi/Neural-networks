@@ -5,10 +5,12 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-# On a fresh build directory, disabling neural also disables training by default.
-# Cached options keep their previous values: set both explicitly when needed.
+# On a fresh build directory, each higher-level module follows its dependency.
+# Cached options keep their previous values: set dependent options explicitly when needed.
 option(NEURAL_BUILD "Build the neural network library" ON)
-option(TRAINING_BUILD "Build Loss, Optimizer and Trainer" ${NEURAL_BUILD})
+option(TRAINING_BUILD "Build the training library" ${NEURAL_BUILD})
+option(NETWORKMANAGER_BUILD "Build the NetworkManager library" ${TRAINING_BUILD})
+option(NETWORKMANAGER_BUILD_APP "Build the application from the root main.cpp" OFF)
 option(MICROGRAD_BUILD_EXAMPLE "Build the standalone MicroGrad demonstration" OFF)
 option(BUILD_TESTING "Build and register the existing tests" OFF)
 
@@ -16,6 +18,19 @@ if(TRAINING_BUILD AND NOT NEURAL_BUILD)
     message(FATAL_ERROR
         "TRAINING_BUILD=ON requires NEURAL_BUILD=ON. "
         "Enable NEURAL_BUILD or configure with -DTRAINING_BUILD=OFF."
+    )
+endif()
+
+if(NETWORKMANAGER_BUILD AND NOT TRAINING_BUILD)
+    message(FATAL_ERROR
+        "NETWORKMANAGER_BUILD=ON requires TRAINING_BUILD=ON. "
+        "Enable TRAINING_BUILD or configure with -DNETWORKMANAGER_BUILD=OFF."
+    )
+endif()
+
+if(NETWORKMANAGER_BUILD_APP AND NOT NETWORKMANAGER_BUILD)
+    message(FATAL_ERROR
+        "NETWORKMANAGER_BUILD_APP=ON requires NETWORKMANAGER_BUILD=ON."
     )
 endif()
 
@@ -80,4 +95,30 @@ if(TRAINING_BUILD)
         PRIVATE
             "${CMAKE_CURRENT_SOURCE_DIR}/training"
     )
+endif()
+
+# High-level interface: a model and its trainer in a single object.
+if(NETWORKMANAGER_BUILD)
+    add_library(networkmanager STATIC
+        networkmanager/src/NetworkManager.cpp
+    )
+    target_compile_features(networkmanager PUBLIC cxx_std_17)
+    target_link_libraries(networkmanager PUBLIC training)
+    target_include_directories(networkmanager
+        PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/networkmanager/include"
+        PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/networkmanager"
+    )
+endif()
+
+
+# Optional user application (for example, the MNIST experiment).
+# main.cpp belongs to the application, not to any of the static libraries.
+if(NETWORKMANAGER_BUILD_APP)
+    if(NOT EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/main.cpp")
+        message(FATAL_ERROR
+            "NETWORKMANAGER_BUILD_APP=ON requires a main.cpp at the project root."
+        )
+    endif()
+    add_executable(networkmanager_app main.cpp)
+    target_link_libraries(networkmanager_app PRIVATE networkmanager)
 endif()

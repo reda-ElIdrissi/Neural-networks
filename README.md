@@ -1,6 +1,6 @@
 # AI-MicroGrad
 
-Projet éducatif en **C++17** consacré à la différentiation automatique et à l'entraînement de réseaux de neurones. Le moteur scalaire `micrograd` construit un graphe de calcul réutilisable ; `neural` y construit les neurones et les couches ; `training` fournit la fonction de perte, l'optimiseur et le parcours du dataset en mini-batchs.
+Projet éducatif en **C++17** consacré à la différentiation automatique et à l'entraînement de réseaux de neurones. Le moteur `micrograd` fournit le graphe de calcul, `neural` y construit les couches et `training` gère l'entraînement en mini-batchs. Le module `networkmanager` réunit le réseau et son trainer dans un même objet pour entraîner le modèle et prédire sur de nouvelles entrées.
 
 Le réseau et sa loss sont construits une fois. Les exemples suivants modifient les feuilles d'entrée et les valeurs attendues, puis réutilisent les mêmes opérations pour les passes forward et backward. Le calcul utilise des `double` et la bibliothèque standard C++.
 
@@ -11,17 +11,20 @@ Le réseau et sa loss sont construits une fois. Les exemples suivants modifient 
 | [`micrograd/`](micrograd/README.md) | `Value`, `GraphManager`, opérations scalaires, activations et rétropropagation. |
 | [`neural/`](neural/include/network.hpp) | `Neurone`, `Layer`, `Network` et activation configurable par couche. |
 | [`training/`](training/README.md) | `Loss` avec MSE, `Optimizer` avec SGD et `Trainer` pour l'apprentissage par mini-batchs. |
+| [`networkmanager/`](networkmanager/README.md) | `ML::NetworkManager` possède le réseau et son trainer. Il expose `train()` et `predict()`. |
 
 | Fichier | Rôle |
 | --- | --- |
-| `CMakeLists.txt` | Configuration du projet et des bibliothèques `micrograd` et `training`. |
+| `CMakeLists.txt` | Configuration du projet et des bibliothèques `micrograd`, `neural`, `training` et `networkmanager`. |
 | `neural/CMakeLists.txt` | Configuration de la bibliothèque `neural`, appelée depuis la racine. |
 | `micrograd/tests/test.cpp` | Dix scénarios de test du moteur. |
 | `neural/test/test.cpp` | Deux scénarios de test du réseau ; adaptation à l'API par itérateurs encore nécessaire. |
 | `training/include/` | Interfaces publiques `loss.hpp`, `optimizer.hpp` et `trainer.hpp`. |
 | `training/src/` | Implémentations de la loss, de l'optimiseur et de la boucle d'entraînement. |
+| `networkmanager/include/NetworkManager.hpp` | Interface de haut niveau `ML::NetworkManager`. |
+| `networkmanager/src/NetworkManager.cpp` | Délégation de l'entraînement et de la prédiction. |
 
-Les classes du moteur appartiennent à `MICROGRAD`, celles du réseau à `NEURAL`, et les classes de perte, d'optimisation et d'entraînement à **`TRAINING`**. Les anciens dossiers séparés `loss/` et `optimizer/` ne sont plus utilisés.
+Les classes du moteur appartiennent à `MICROGRAD`, celles du réseau à `NEURAL`, et les classes de perte, d'optimisation et d'entraînement à **`TRAINING`**. Le gestionnaire appartient au namespace `ML`. Les anciens dossiers séparés `loss/` et `optimizer/` ne sont plus utilisés.
 
 ## Fonctionnalités
 
@@ -33,50 +36,55 @@ Les classes du moteur appartiennent à `MICROGRAD`, celles du réseau à `NEURAL
 - Données d'entrée et cibles dans deux vecteurs plats.
 - Accumulation des gradients dans un batch, puis une mise à jour normalisée par son nombre réel de samples.
 - Traitement du dernier batch incomplet, sans création d'un nouveau graphe pour chaque sample.
+- Interface unifiée `ML::NetworkManager` pour entraîner et prédire avec le même modèle.
 
 ## Compiler
 
-### Prérequis et état des sources
+### Prérequis
 
 - CMake **3.20 ou supérieur**.
 - Un compilateur compatible **C++17**, par exemple GCC, Clang ou MSVC.
 - Un outil de build compatible avec le générateur choisi : Make, Ninja ou les outils Visual Studio.
 
-> Dans l'état actuel des sources, le constructeur d'`Optimizer` dans `training/include/optimizer.hpp` doit encore recevoir un point-virgule après l'appel à `setConfig(_config)`. Cette erreur C++ bloque la compilation de `training` ; elle ne vient pas de la configuration CMake. Les compilations du moteur seul et du réseau sans `training` restent disponibles.
-
 Toutes les commandes suivantes sont à exécuter depuis la racine du dépôt. Utiliser de préférence un nouveau répertoire de build lors du passage à cette organisation.
 
 ### Projet complet
 
-Après correction de la syntaxe indiquée ci-dessus :
-
 ```sh
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DNEURAL_BUILD=ON -DTRAINING_BUILD=ON
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DNEURAL_BUILD=ON -DTRAINING_BUILD=ON -DNETWORKMANAGER_BUILD=ON
 cmake --build build --config Release
 ```
 
-La configuration construit trois bibliothèques statiques :
+La configuration complète construit quatre bibliothèques statiques.
 
 | Cible | Sources | Dépendance publique |
 | --- | --- | --- |
 | `micrograd` | `micrograd/src/value.cpp`, `graphmanager.cpp`, `normal.cpp` | Bibliothèque standard C++. |
 | `neural` | `neural/src/neurone.cpp`, `layer.cpp`, `network.cpp` | `micrograd`. |
 | `training` | `training/src/loss.cpp`, `optimizer.cpp`, `trainer.cpp` | `neural`, puis `micrograd` par transitivité. |
+| `networkmanager` | `networkmanager/src/NetworkManager.cpp` | `training`, qui transmet ses dépendances au réseau et au moteur. |
 
 `main.cpp` et les fichiers de tests ne font pas partie de ces bibliothèques.
 
 ### Moteur seul
 
 ```sh
-cmake -S . -B build-core -DCMAKE_BUILD_TYPE=Release -DNEURAL_BUILD=OFF -DTRAINING_BUILD=OFF
+cmake -S . -B build-core -DCMAKE_BUILD_TYPE=Release -DNEURAL_BUILD=OFF -DTRAINING_BUILD=OFF -DNETWORKMANAGER_BUILD=OFF
 cmake --build build-core --config Release
 ```
 
 ### Réseau sans entraînement
 
 ```sh
-cmake -S . -B build-neural -DCMAKE_BUILD_TYPE=Release -DNEURAL_BUILD=ON -DTRAINING_BUILD=OFF
+cmake -S . -B build-neural -DCMAKE_BUILD_TYPE=Release -DNEURAL_BUILD=ON -DTRAINING_BUILD=OFF -DNETWORKMANAGER_BUILD=OFF
 cmake --build build-neural --config Release
+```
+
+### Réseau et entraînement sans gestionnaire
+
+```sh
+cmake -S . -B build-training -DCMAKE_BUILD_TYPE=Release -DNEURAL_BUILD=ON -DTRAINING_BUILD=ON -DNETWORKMANAGER_BUILD=OFF
+cmake --build build-training --config Release
 ```
 
 ### Options CMake
@@ -84,29 +92,85 @@ cmake --build build-neural --config Release
 | Option | Valeur initiale | Effet |
 | --- | --- | --- |
 | `NEURAL_BUILD` | `ON` | Construit la bibliothèque `neural`. |
-| `TRAINING_BUILD` | Valeur de `NEURAL_BUILD` lors de la première configuration | Construit la bibliothèque `training`. Nécessite `NEURAL_BUILD=ON`. |
+| `TRAINING_BUILD` | Valeur de `NEURAL_BUILD` lors de la première configuration | Construit `training`. Nécessite `NEURAL_BUILD=ON`. |
+| `NETWORKMANAGER_BUILD` | Valeur de `TRAINING_BUILD` lors de la première configuration | Construit `networkmanager`. Nécessite `TRAINING_BUILD=ON`. |
+| `NETWORKMANAGER_BUILD_APP` | `OFF` | Construit `networkmanager_app` à partir du `main.cpp` de la racine, s'il est fourni. Nécessite `NETWORKMANAGER_BUILD=ON`. |
 | `BUILD_TESTING` | `OFF` | Construit et enregistre les tests existants des modules activés. |
 | `MICROGRAD_BUILD_EXAMPLE` | `OFF` | Construit la démonstration `micrograd_demo`. |
 
 Les anciennes options `LOSS_BUILD` et `OPTIMIZER_BUILD`, ainsi que les anciennes cibles `loss` et `optimizer`, sont remplacées par **`TRAINING_BUILD` et `training`**. La loss et l'optimiseur restent des classes distinctes, mais appartiennent désormais à la même bibliothèque de compilation que le trainer.
 
-CMake conserve les options dans son cache. Désactiver `NEURAL_BUILD` ne réécrit pas une valeur `TRAINING_BUILD` déjà enregistrée : préciser les deux options pour passer au moteur seul. Une combinaison `TRAINING_BUILD=ON` et `NEURAL_BUILD=OFF` est rejetée à la configuration.
+CMake conserve les options dans son cache. Désactiver un module ne réécrit pas une option dépendante déjà enregistrée : préciser les options des modules concernés lors d'un changement de configuration. La chaîne de dépendances est `networkmanager_app → networkmanager → training → neural → micrograd`. Les combinaisons incompatibles sont rejetées à la configuration.
 
 Avec Make ou Ninja, `CMAKE_BUILD_TYPE` sélectionne la configuration. Avec Visual Studio ou un autre générateur multi-configuration, la sélection se fait avec `--config Release` ou `--config Debug` lors du build, puis `-C` avec CTest.
 
 ## Utiliser les bibliothèques dans une application
 
-Dans le CMake de l'application, intégrer le dépôt comme sous-projet puis lier la cible nécessaire :
+Pour utiliser `ML::NetworkManager` dans une application, intégrer le dépôt comme sous-projet et lier la cible `networkmanager`.
 
 ```cmake
 add_subdirectory(chemin/vers/AI-MicroGrad ai-micrograd-build)
 add_executable(mon_application main.cpp)
-target_link_libraries(mon_application PRIVATE training)
+target_link_libraries(mon_application PRIVATE networkmanager)
 ```
 
-Adapter le chemin au dépôt. La cible `training` transmet les dépendances vers `neural` et `micrograd`, les chemins d'inclusion publics et l'exigence C++17. Il n'est pas nécessaire de recopier les sources des bibliothèques dans l'exécutable.
+Adapter le chemin au dépôt. CMake transmet à l'application les chemins d'inclusion publics, l'exigence C++17 et les bibliothèques `training`, `neural` et `micrograd`. Pour assembler soi-même le réseau et son trainer, lier directement la cible `training`.
 
 Pour une application de prédiction seulement, lier `neural`. Pour utiliser uniquement le moteur scalaire, lier `micrograd`. Les headers du moteur sont alors accessibles avec `value.hpp` et `graphmanager.hpp`.
+
+### Compiler un programme local (par exemple un essai MNIST)
+
+Placer son propre `main.cpp` à la racine. Si ce programme utilise le chargeur externe `mnist_loader.hpp`, placer également ce header à la racine. `main.cpp` est obligatoire seulement lorsque l'option de compilation de l'application est activée ; le chargeur est nécessaire uniquement si le programme l'inclut.
+
+```sh
+cmake -S . -B build-app -DCMAKE_BUILD_TYPE=Release -DNEURAL_BUILD=ON -DTRAINING_BUILD=ON -DNETWORKMANAGER_BUILD=ON -DNETWORKMANAGER_BUILD_APP=ON
+cmake --build build-app --config Release --target networkmanager_app
+```
+
+Exécuter depuis la racine du projet pour que les chemins relatifs `data/mnist/...` restent valides :
+
+- Linux/WSL, générateur mono-configuration : `./build-app/networkmanager_app`.
+- Windows, générateur Visual Studio : `.\build-app\Release\networkmanager_app.exe`.
+
+Pour d'autres générateurs, l'emplacement de l'exécutable peut différer. La bibliothèque `networkmanager` ne charge pas les fichiers MNIST elle-même.
+
+## Entraîner et prédire avec NetworkManager
+
+Cet exemple construit un réseau à deux entrées et une sortie. Il entraîne le modèle sur trois exemples par lots de deux, puis prédit la sortie pour une nouvelle paire de valeurs.
+
+```cpp
+#include "NetworkManager.hpp"
+#include <iostream>
+#include <vector>
+
+int main() {
+    const double learning_rate = 0.05;
+    ML::NetworkManager manager(
+        {3, 1}, {0.0, 0.0},
+        {NEURAL::tanhActivFunc{}, NEURAL::tanhActivFunc{}},
+        TRAINING::SGD{learning_rate}, TRAINING::MSE{}, TRAINING::SgdConfig{learning_rate}
+    );
+
+    std::vector<double> inputs{0.0, 0.0, 0.5, 0.0, 0.0, 0.5};
+    const std::vector<double> expected{0.0, 0.5, 0.5};
+    manager.train(inputs, expected, 2);
+
+    const auto prediction = manager.predict({0.25, 0.25});
+    std::cout << prediction.front() << '\n';
+}
+```
+
+Chaque appel à `train()` parcourt le dataset une fois. Réutiliser le même gestionnaire pour poursuivre l'entraînement. `predict()` reçoit les valeurs d'un seul exemple et renvoie un `std::vector<double>` contenant une valeur par neurone de sortie.
+
+Pour dix epochs, répéter l'appel sur le même objet :
+
+```cpp
+for (int epoch = 0; epoch < 10; ++epoch) {
+    manager.train(inputs, expected, 2);
+}
+```
+
+Consulter le [README de NetworkManager](networkmanager/README.md) pour le détail du constructeur, les données à plat, la prédiction et l'utilisation avec MNIST.
 
 ## Exemple d'utilisation du Trainer
 
@@ -184,7 +248,7 @@ Pour le détail des signatures, du format des données et de la gestion des grad
 Les dix scénarios existants de MicroGrad peuvent être construits indépendamment des modules de plus haut niveau :
 
 ```sh
-cmake -S . -B build-core-tests -DCMAKE_BUILD_TYPE=Debug -DNEURAL_BUILD=OFF -DTRAINING_BUILD=OFF -DBUILD_TESTING=ON
+cmake -S . -B build-core-tests -DCMAKE_BUILD_TYPE=Debug -DNEURAL_BUILD=OFF -DTRAINING_BUILD=OFF -DNETWORKMANAGER_BUILD=OFF -DBUILD_TESTING=ON
 cmake --build build-core-tests --config Debug
 ctest --test-dir build-core-tests -C Debug --output-on-failure
 ```
@@ -200,22 +264,22 @@ Pour construire également la démonstration du moteur, ajouter `-DMICROGRAD_BUI
 Après cette adaptation, les deux scénarios existants se lancent ainsi :
 
 ```sh
-cmake -S . -B build-neural-tests -DCMAKE_BUILD_TYPE=Debug -DNEURAL_BUILD=ON -DTRAINING_BUILD=OFF -DBUILD_TESTING=ON
+cmake -S . -B build-neural-tests -DCMAKE_BUILD_TYPE=Debug -DNEURAL_BUILD=ON -DTRAINING_BUILD=OFF -DNETWORKMANAGER_BUILD=OFF -DBUILD_TESTING=ON
 cmake --build build-neural-tests --config Debug
 ctest --test-dir build-neural-tests -C Debug --output-on-failure
 ```
 
 Cette configuration enregistre les dix tests du moteur et les deux tests `neural_prediction` et `neural_validation`. Un filtre `-R "^neural_"` permet de ne lancer que ces derniers après compilation.
 
-Aucun fichier de tests dédié à `training` n'est encore fourni dans le dépôt ; le CMake n'en invente pas. Des scénarios utiles à ajouter sont les batchs complets et incomplets, le rejet des datasets invalides avant modification des poids et la comparaison des mises à jour à un calcul de référence.
+Aucun fichier de tests dédié à `training` ou `networkmanager` n'est encore fourni dans le dépôt. Des scénarios utiles à ajouter sont les batchs complets et incomplets, le rejet des datasets invalides avant modification des poids et la comparaison des mises à jour à un calcul de référence.
 
 ## Contrats et limites actuelles
 
-- **Même réseau pendant toute la session.** La loss du trainer est construite avec les sorties du réseau passé à son constructeur. Les appels à `train()` doivent utiliser ce même réseau.
+> Dans la dernière archive source vérifiée, `networkmanager/include/NetworkManager.hpp` contient une accolade fermante supplémentaire après le namespace `ML`. Si elle est encore présente dans votre version locale, la retirer avant de compiler le gestionnaire. CMake ne modifie pas les sources C++.
+
+- **Même réseau pendant toute la session.** La loss du trainer est construite avec les sorties du réseau passé à son constructeur. Les appels directs à `Trainer::train()` doivent utiliser ce même réseau. Le `NetworkManager` garantit cette association dans sa propre interface.
 - **Validation préalable des samples à compléter.** Le contrôle global compare actuellement les rapports de tailles ; la divisibilité par les dimensions est vérifiée dans chaque batch. Des listes représentant le même nombre fractionnaire de samples peuvent ainsi être rejetées après une première mise à jour. Fournir des listes composées exclusivement de samples complets et de nombres de samples identiques.
 - **Graphe global.** Plusieurs réseaux partagent `GraphManager`. `clearAllGrad()` et `Optimizer::zeroGrad()` affectent tous ses nœuds. `clearAll()` remet les données et gradients à zéro, y compris les paramètres, sans supprimer la topologie.
 - **Réutilisation du graphe.** Reconstruire le réseau, la loss ou les connexions ajoute de nouveaux nœuds. Un nouveau sample se traite en modifiant les feuilles existantes.
-- **Copies et résultats.** `train()` reçoit actuellement les deux vecteurs de données par valeur. Il ne retourne ni métrique ni historique. Les poids sont initialisés aléatoirement, sans option de seed exposée par `Network`.
-- **Fonctionnalités disponibles.** Seules MSE et SGD sont implémentées dans `training`. Il n'y a actuellement ni mélange automatique des samples, ni chargement de fichiers de données, ni sauvegarde de modèle, ni `NetworkManager`.
-
-Un gestionnaire de session pourra ensuite simplifier l'assemblage du réseau et du trainer, l'enchaînement des epochs et l'accès à la prédiction, en réutilisant les responsabilités déjà présentes.
+- **Copies et résultats.** `NetworkManager::train()` et `Trainer::train()` reçoivent actuellement les deux vecteurs de données par valeur, ce qui peut occasionner deux copies supplémentaires. Ces méthodes ne retournent ni métrique ni historique. Les poids sont initialisés aléatoirement, sans option de seed exposée par `Network`.
+- **Fonctionnalités disponibles.** Seules MSE et SGD sont implémentées dans `training`. Il n'y a actuellement ni mélange automatique des samples, ni chargement de fichiers de données intégré à la bibliothèque, ni sauvegarde de modèle. Le chargeur MNIST peut être utilisé séparément.
