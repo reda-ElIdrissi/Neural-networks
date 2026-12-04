@@ -11,6 +11,7 @@ namespace TRAINING{
     class Trainer{
         private:
 
+
             unsigned long INPUT_SAMPLE_SIZE;
             //network.getOutputs
             unsigned long EXPECTED_SAMPLE_SIZE;
@@ -27,7 +28,7 @@ namespace TRAINING{
 
             Trainer(NEURAL::Network& network, OptimizerStrategy _strat, LossFunction _loss, OptimizerConfig _config) : loss(_loss, network.getOutputs(), {}),
                                                                                                 optimizer(_strat, _config) {}
-            void train(NEURAL::Network& network, std::vector<double> inputs, std::vector<double> expected, unsigned long batch_size = 4 );
+            void train(NEURAL::Network& network, std::vector<double> inputs, std::vector<double> expected, unsigned long batch_size = 4, unsigned long epoch = 10 );
 
     };
 }

@@ -35,7 +35,7 @@ namespace TRAINING{
     }
 
 
-    void Trainer::train(NEURAL::Network& network, std::vector<double> inputs, std::vector<double> expected, unsigned long batch_size ){
+    void Trainer::train(NEURAL::Network& network, std::vector<double> inputs, std::vector<double> expected, unsigned long batch_size, unsigned long epoch ){
         if(!batch_size){
             throw std::invalid_argument("expected value size doesnt match input size");
         }
@@ -55,12 +55,13 @@ namespace TRAINING{
             throw std::invalid_argument("expected value size doesnt match input size");
         }
 
-        for(; fin_input-debut_input>input_size%(batch_size*INPUT_SAMPLE_SIZE); debut_input+=batch_size*INPUT_SAMPLE_SIZE,debut_expected+=batch_size*EXPECTED_SAMPLE_SIZE){
+        for (unsigned long i = 0; i < epoch; i++){
+            for(; fin_input-debut_input>input_size%(batch_size*INPUT_SAMPLE_SIZE); debut_input+=batch_size*INPUT_SAMPLE_SIZE,debut_expected+=batch_size*EXPECTED_SAMPLE_SIZE){
             processBatch(network, debut_input, debut_input+batch_size*INPUT_SAMPLE_SIZE, debut_expected, debut_expected + batch_size*EXPECTED_SAMPLE_SIZE);
         }
         if(debut_input!=fin_input){
             processBatch(network, debut_input, fin_input, debut_expected, fin_expected );
-        }
+        }}
 
 
 
