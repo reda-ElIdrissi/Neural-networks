@@ -5,7 +5,7 @@ namespace NEURAL{
     class LayerConfig{
         //combine layer_size+_inputs+param futur
     };
-    Network::Network(std::vector<unsigned long> layer_sizes, std::vector<double> _inputs, std::vector<Activation> activations)  {
+    Network::Network(std::vector<unsigned long> layer_sizes, std::vector<double> _inputs, std::vector<Activation> activations, double _ratio) : ratio(_ratio)  {
 
         if(!layer_sizes.size())  throw std::invalid_argument("Unexpected network depth : 0!!!!!!!!!!!!!!!");
 

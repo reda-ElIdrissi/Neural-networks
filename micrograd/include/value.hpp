@@ -15,7 +15,7 @@ namespace MICROGRAD {
 
         public:
 
-
+            Value() : id(-1) {}
             inline int getId() const{return id;}
 
             Value operator+(const Value& rhs ) const;

@@ -10,12 +10,14 @@ namespace NEURAL{
 
             std::vector<Layer> layers;
 
+            double ratio;
+
             std::vector<MICROGRAD::Value> inputs;
         public:
 
             //nieme element de layer_sizes = taille de la nieme couche
 
-            Network(std::vector<unsigned long> layer_sizes, std::vector<double> _inputs, std::vector<Activation> activations);
+            Network(std::vector<unsigned long> layer_sizes, std::vector<double> _inputs, std::vector<Activation> activations, double _ratio);
 
             void setInputs(Iter debut_input, Iter fin_input);
 

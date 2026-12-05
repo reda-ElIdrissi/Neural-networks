@@ -15,7 +15,7 @@ namespace ML{
                     TRAINING::LossFunction _loss,
                     TRAINING::OptimizerConfig _config) : model(layer_sizes, _inputs, activations), trainer(model, _strat, _loss, _config) {}
 
-        void train( std::vector<double>& inputs, std::vector<double> expected, unsigned long batch_size = 4 );
+        void train( std::vector<double>& inputs, std::vector<double> expected, unsigned long batch_size = 4, unsigned long epoch = 15 );
 
         std::vector<double> predict(std::vector<double> inputs);
     };

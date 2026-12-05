@@ -10,10 +10,10 @@ namespace NEURAL{
 
 
         public:
-            
-            Neurone(unsigned long input_size);
 
-            MICROGRAD::Value operator()(const std::vector<MICROGRAD::Value>& inputs);
+            Neurone(unsigned long input_size, unsigned long output_size);
+
+            MICROGRAD::Value operator()(const std::vector<MICROGRAD::Value>& inputs) const;
 
             std::vector<MICROGRAD::Value> parameters();
 
