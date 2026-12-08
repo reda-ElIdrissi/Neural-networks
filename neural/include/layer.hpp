@@ -10,21 +10,11 @@ namespace NEURAL{
 
 
 
-    class tanhActivFunc{
-        public:
-            MICROGRAD::Value operator()(const MICROGRAD::Value& rhs) const;
-    };
 
-    class GeLUActivFunc{
-        public:
-            MICROGRAD::Value operator()(const MICROGRAD::Value& rhs) const;
-    };
-
-    using Activation = std::variant<tanhActivFunc, GeLUActivFunc>;
 
     class Layer{
         private:
-            
+
             std::vector<Neurone> neurones;
             Activation activation_strategy;
             std::vector<MICROGRAD::Value> outputs;
@@ -32,10 +22,18 @@ namespace NEURAL{
             unsigned long WIDTH ;
             unsigned long HEIGHT;
         public:
+            Layer(Layer&& other) noexcept
+                    : neurones(std::move(other.neurones)),
+                      activation_strategy(std::move(other.activation_strategy)),
+                      outputs(std::move(other.outputs)),
+                      connection_strat(std::move(other.connection_strat)),
+                      WIDTH(other.WIDTH),
+                      HEIGHT(other.HEIGHT)
+                {}
 
 
             //                  nombre de poid |        nombre de neurone
-            Layer(unsigned long input_size, unsigned long output_size , Activation strategy, double ratio);
+            Layer(unsigned long input_size, unsigned long layer_size , Activation strategy, ConnectionStrategy strat, double ratio);
             //iterate on each neurone avec neurone(outputs)
 
             void connect(const std::vector<MICROGRAD::Value>& inputs);
@@ -49,13 +47,7 @@ namespace NEURAL{
             std::vector<MICROGRAD::Value> parameters();
     };
 
-    inline  MICROGRAD::Value tanhActivFunc::operator()(const MICROGRAD::Value& rhs) const{
-        return rhs.tanh();
-    }
 
-    inline  MICROGRAD::Value GeLUActivFunc::operator()(const MICROGRAD::Value& rhs) const{
-        return rhs.GeLU();
-    }
 
 
 }

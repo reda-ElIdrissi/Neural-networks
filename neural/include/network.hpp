@@ -1,6 +1,8 @@
 #pragma once
 #include <vector>
 #include "layer.hpp"
+#include "layerfactory.hpp"
+#include "layerconfig.hpp"
 namespace NEURAL{
 
     class Network{
@@ -13,11 +15,13 @@ namespace NEURAL{
             double ratio;
 
             std::vector<MICROGRAD::Value> inputs;
+
+            LayerFactory factory;
         public:
 
-            //nieme element de layer_sizes = taille de la nieme couche
+            //need NetworkFactory to manage layer construction en fonction de size de layer precedente(en iterant sur les configs par exemple)
 
-            Network(std::vector<unsigned long> layer_sizes, std::vector<double> _inputs, std::vector<Activation> activations, double _ratio);
+            Network(std::vector<LayerConfig> configs, std::vector<double> _inputs, double _ratio);
 
             void setInputs(Iter debut_input, Iter fin_input);
 

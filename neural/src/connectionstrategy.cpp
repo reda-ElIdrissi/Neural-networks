@@ -2,6 +2,8 @@
 
 namespace NEURAL{
 
+
+
     void ConnectionConv2D::operator()(const std::vector<MICROGRAD::Value>& inputs, std::vector<MICROGRAD::Value>& outputs, const std::vector<Neurone>& neurones){
         const Neurone& neurone = neurones[0];
 
@@ -20,6 +22,12 @@ namespace NEURAL{
                 }
                 output.push_back(neurone(_input));
             }
+        }
+    }
+
+    void ConnectionDense::operator()(const std::vector<MICROGRAD::Value>& inputs, std::vector<MICROGRAD::Value>& outputs, const std::vector<Neurone>& neurones){
+        for(auto& neurone : neurones){
+            outputs.push_back(neurone(inputs));
         }
     }
 }

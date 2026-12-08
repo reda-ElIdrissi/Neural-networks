@@ -5,30 +5,24 @@ namespace NEURAL{
     class LayerConfig{
         //combine layer_size+_inputs+param futur
     };
-    Network::Network(std::vector<unsigned long> layer_sizes, std::vector<double> _inputs, std::vector<Activation> activations, double _ratio) : ratio(_ratio)  {
+    Network::Network(std::vector<LayerConfig> configs, std::vector<double> _inputs, double _ratio) : ratio(_ratio)  {
 
-        if(!layer_sizes.size())  throw std::invalid_argument("Unexpected network depth : 0!!!!!!!!!!!!!!!");
+        if(!configs.size())  throw std::invalid_argument("Unexpected network depth : 0!!!!!!!!!!!!!!!");
 
         if(!_inputs.size()) throw std::invalid_argument("Unexpected network input size : 0!!!!!!!!!!!!!!!");
 
 
-        if(activations.size() !=layer_sizes.size())  throw std::invalid_argument("Expected one activation per layer!!!!!!!!!!!");
 
         for(unsigned long i = 0; i < _inputs.size(); i++){
             inputs.push_back(MICROGRAD::GraphManager::getCurrent().newNode(_inputs[i]));
 
         }
 
-        if(layer_sizes[0]==0 )throw std::invalid_argument("Unexpected network width at layer[0] : 0!!!!!!!!!!!!!!!");
 
-        layers.push_back(Layer(inputs.size(), layer_sizes[0], activations[0]));
+        for(auto& config : configs){
+            if(config.layer_size==0 )throw std::invalid_argument("Unexpected network width : 0!!!!!!!!!!!!!!!");
 
-        layers[0].connect(inputs);
-
-        for(unsigned long i = 1; i < layer_sizes.size(); i++){
-            if(layer_sizes[i]==0 )throw std::invalid_argument("Unexpected network width : 0!!!!!!!!!!!!!!!");
-
-            layers.push_back( Layer( layer_sizes[i-1], layer_sizes[i], activations[i]));
+            layers.push_back( factory.makeLayer(config));
             layers.back().connect(layers[i-1].getOutputs());
         }
     }
