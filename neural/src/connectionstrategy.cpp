@@ -4,7 +4,7 @@ namespace NEURAL{
 
 
 
-    void ConnectionConv2D::operator()(const std::vector<MICROGRAD::Value>& inputs, std::vector<MICROGRAD::Value>& outputs, const std::vector<Neurone>& neurones){
+    void ConnectionConv2D::operator()(const std::vector<MICROGRAD::Value>& inputs, std::vector<MICROGRAD::Value>& outputs, const std::vector<Neurone>& neurones) const{
         const Neurone& neurone = neurones[0];
 
         for(unsigned long j = 0; j <= HEIGHT-kernel_height+2*padding_height; j+=stride){
@@ -25,9 +25,29 @@ namespace NEURAL{
         }
     }
 
-    void ConnectionDense::operator()(const std::vector<MICROGRAD::Value>& inputs, std::vector<MICROGRAD::Value>& outputs, const std::vector<Neurone>& neurones){
+    void ConnectionDense::operator()(const std::vector<MICROGRAD::Value>& inputs, std::vector<MICROGRAD::Value>& outputs, const std::vector<Neurone>& neurones) const{
         for(auto& neurone : neurones){
             outputs.push_back(neurone(inputs));
         }
     }
+
+    void ConnectionConv2D::setConfig(Config _config){
+        WIDTH=_config.WIDTH;
+        HEIGHT=_config.HEIGHT;
+        kernel_width=_config.kernel_width;
+        kernel_height=_config.kernel_height;
+        padding_height=_config.padding_height;
+        padding_width=_config.padding_width;
+        stride_width=_config.stride_width;
+        stride_height=_config.stride_height;
+    }
+
+    void ConnectionDense::operator()(const std::vector<MICROGRAD::Value>& inputs, std::vector<MICROGRAD::Value>& outputs, const std::vector<Neurone>& neurones) const{
+        for(auto& neurone : neurones){
+            outputs.push_back(neurone(inputs));
+        }
+    }
+
+    
+
 }

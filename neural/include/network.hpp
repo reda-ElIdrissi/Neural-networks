@@ -6,22 +6,22 @@
 namespace NEURAL{
 
     class Network{
+        
         using Iter = std::vector<double>::const_iterator;
 
         private:
 
             std::vector<Layer> layers;
 
-            double ratio;
-
             std::vector<MICROGRAD::Value> inputs;
 
             LayerFactory factory;
+            
         public:
 
             //need NetworkFactory to manage layer construction en fonction de size de layer precedente(en iterant sur les configs par exemple)
 
-            Network(std::vector<LayerConfig> configs, std::vector<double> _inputs, double _ratio);
+            Network(std::vector<LayerConfig> configs, std::vector<double> _inputs);
 
             void setInputs(Iter debut_input, Iter fin_input);
 

@@ -5,10 +5,10 @@ namespace NEURAL {
     class LayerFactory{
         private:
 
-            Layer makeConvolutionLayer(LayerConfig config, double ratio);
-            Layer makeDenseLayer(LayerConfig config, double ratio);
+            Layer makeConvolutionLayer(LayerConfig config);
+            Layer makeDenseLayer(LayerConfig config);
         public:
 
-            Layer makeLayer(LayerConfig config, double ratio);
+            Layer makeLayer(LayerConfig config);
     };
 }

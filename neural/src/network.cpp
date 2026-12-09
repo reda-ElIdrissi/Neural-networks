@@ -5,7 +5,7 @@ namespace NEURAL{
     class LayerConfig{
         //combine layer_size+_inputs+param futur
     };
-    Network::Network(std::vector<LayerConfig> configs, std::vector<double> _inputs, double _ratio) : ratio(_ratio)  {
+    Network::Network(std::vector<LayerConfig> configs, std::vector<double> _inputs) {
 
         if(!configs.size())  throw std::invalid_argument("Unexpected network depth : 0!!!!!!!!!!!!!!!");
 
@@ -18,9 +18,11 @@ namespace NEURAL{
 
         }
 
+        layers.push_back( factory.makeLayer(configs[0]));
+        layers.back().connect(inputs);
 
         for(auto& config : configs){
-            if(config.layer_size==0 )throw std::invalid_argument("Unexpected network width : 0!!!!!!!!!!!!!!!");
+            if(config.layer_size==1 )throw std::invalid_argument("Unexpected network width : 0!!!!!!!!!!!!!!!");
 
             layers.push_back( factory.makeLayer(config));
             layers.back().connect(layers[i-1].getOutputs());

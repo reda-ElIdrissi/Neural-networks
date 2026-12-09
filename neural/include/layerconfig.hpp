@@ -4,7 +4,8 @@
 namespace NEURAL{
     enum LayerType{
         CONVOLUTION,
-        DENSE
+        DENSE,
+        PLACEHOLDER
     };
 
     class tanhActivFunc{
@@ -19,14 +20,19 @@ namespace NEURAL{
 
     using Activation = std::variant<tanhActivFunc, GeLUActivFunc>;
 
+
+
+
+
     struct LayerConfig{
-        
+
         unsigned long layer_size;
         unsigned long input_size; //kernel size if convolution
         unsigned long output_size;
         Activation function;
-        ConnectionStrategy connection;
         LayerType type;
+        ConnectionConfig connection_config;
+
     };
 
     inline  MICROGRAD::Value tanhActivFunc::operator()(const MICROGRAD::Value& rhs) const{

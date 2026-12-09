@@ -6,21 +6,19 @@
 
 namespace NEURAL{
 
-
-
-
-
-
+    class LayerFactory;
 
     class Layer{
         private:
+
+            friend class LayerFactory;
 
             std::vector<Neurone> neurones;
             Activation activation_strategy;
             std::vector<MICROGRAD::Value> outputs;
             ConnectionStrategy connection_strat;
-            unsigned long WIDTH ;
-            unsigned long HEIGHT;
+            ConnectionConfig connection_config;
+            
         public:
             Layer(Layer&& other) noexcept
                     : neurones(std::move(other.neurones)),
@@ -33,7 +31,7 @@ namespace NEURAL{
 
 
             //                  nombre de poid |        nombre de neurone
-            Layer(unsigned long input_size, unsigned long layer_size , Activation strategy, ConnectionStrategy strat, double ratio);
+            Layer(unsigned long input_size, unsigned long layer_size , Activation strategy, ConnectionStrategy strat, unsigned long width, unsigned long height );
             //iterate on each neurone avec neurone(outputs)
 
             void connect(const std::vector<MICROGRAD::Value>& inputs);
@@ -42,7 +40,7 @@ namespace NEURAL{
 
             inline unsigned long getOutputSize() const { return outputs.size(); }
 
-
+            void setConnectionConfig(ConnectionConfig _config);
 
             std::vector<MICROGRAD::Value> parameters();
     };
