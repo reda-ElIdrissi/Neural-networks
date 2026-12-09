@@ -57,7 +57,7 @@ namespace NEURAL {
 
         }
 
-        static void handleLayersConfigs(std::vector<LayerConfig>& _configs){
+        static void handle(std::vector<LayerConfig>& _configs){
 
                 return;
         }
