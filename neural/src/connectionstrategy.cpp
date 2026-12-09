@@ -34,6 +34,7 @@ namespace NEURAL{
     void ConnectionConv2D::setConfig(Config _config){
         WIDTH=_config.WIDTH;
         HEIGHT=_config.HEIGHT;
+        channels = _config.channels;
         kernel_width=_config.kernel_width;
         kernel_height=_config.kernel_height;
         padding_height=_config.padding_height;
@@ -48,6 +49,6 @@ namespace NEURAL{
         }
     }
 
-    
+
 
 }

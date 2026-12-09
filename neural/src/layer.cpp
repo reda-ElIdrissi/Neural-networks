@@ -33,14 +33,15 @@ namespace NEURAL {
     void Layer::setConnectionConfig(ConnectionConfig _config){
 
 
-        std::visit([&_config](ConnectionStrategy strat){
-            using Config = typename std::remove_reference_t<decltype(strat)>::config;
+        std::visit([&_config](ConnectionStrategy& strat){
+            
+            using Config = typename std::remove_reference_t<decltype(strat)>::Config;
             const auto* cfg = std::get_if<Config>(&_config);
                    if (!cfg) {
                        throw std::invalid_argument("Configuration incompatible pour cette connexion");
                    }
                    strat.setConfig(*cfg);
-               }, connection_config);
+               }, strat);
     }
 
 

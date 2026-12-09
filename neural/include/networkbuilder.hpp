@@ -6,6 +6,26 @@
 
 
 namespace NEURAL {
+
+    struct Shape{
+        unsigned long channels;
+        unsigned long width;
+        unsigned long  height;
+
+    };
+
+    struct Conv2DSpec{
+        unsigned long kernel_size;
+        unsigned long padding = 0;
+        unsigned long stride = 1;
+        Activation function;
+    };
+
+    struct DenseSpec{
+        unsigned long size;
+        Activation function;
+    };
+
     class NetworkBuilder{
 
         static unsigned long next_width = 0;
@@ -13,42 +33,33 @@ namespace NEURAL {
         static unsigned long next_channels = 0;
 
         template<typename... Args>
-        static void handleConvolution(std::vector<LayerConfig>& _configs, unsigned long padding = 0, unsigned long stride = 1, unsigned long kernel_size, Activation _function, Args... args){
+        //handles convolution layers
+        static void handle(std::vector<LayerConfig>& _configs, Conv2DSpec spec, Args... args){
 
-            Conv2DConfig _connection_config{next_channels, next_width, next_height, kernel_size, kernel_size, padding,padding, stride, stride};
-            LayerConfig config{1,kernel_size, next_width*next_height, _function, CONVOLUTION,_connection_config};
-            next_width = (unsigned long) ((next_width + padding*2-kernel_size)/stride) + 1;
-            next_height = (unsigned long) ((next_height + padding*2-kernel_size)/stride) + 1;
+            Conv2DConfig _connection_config{next_channels, next_width, next_height, spec.kernel_size, spec.kernel_size, spec.padding,padding, spec.stride, spec.stride};
+            LayerConfig config{1, spec.kernel_size, next_channels*next_width*next_height, spec.function, CONVOLUTION,_connection_config};
+            next_width = (unsigned long) ((next_width + spec.padding*2 - spec.kernel_size) / spec.stride) + 1;
+            next_height = (unsigned long) ((next_height + spec.padding*2- spec.kernel_size) / spec.stride) + 1;
             _configs.push_back(config);
-            handleLayersConfigs(_configs, args...);
+            handle(_configs, args...);
 
 
         }
 
-
+        //handles dense layers
         template<typename... Args>
-        static void handleDense(std::vector<LayerConfig>& _configs, Activation _function, unsigned long size){
+        static void handle(std::vector<LayerConfig>& _configs, DenseSpec spec, Args... args){
+
             DenseConfig _connection_config;
-            LayerConfig config{size, _configs.back().output_size, size, _function, DENSE,_connection_config};
+            LayerConfig config{spec.size, _config.size()? _configs.back().output_size : 0, spec.size, spec.function, DENSE,_connection_config};
             _configs.push_back(config);
-            handleLayersConfigs(_configs, args...);
+            handle(_configs, args...);
+
         }
 
+        static void handleLayersConfigs(std::vector<LayerConfig>& _configs){
 
-        template<typename... Args>
-        static void handleLayersConfigs(std::vector<LayerConfig>& _configs, LayerType type = PLACEHOLDER, Args... args){
-            switch(type){
-                case CONVOLUTION :
-                    handleConvolution(_configs, args...);
-                    return;
-                case DENSE:
-                    handleDense(_configs, args...);
-                case PLACEHOLDER:
-                    return;
-                default : throw std::invalid_argument("Unexpected layer type!!!!!!!!!!!!!!!!!!!!!!");
-
-            }
-
+                return;
         }
 
 
@@ -60,7 +71,7 @@ namespace NEURAL {
                 next_height = height;
                 next_channels = channels;
                 std::vector<LayerConfig> configs;
-                handleLayersConfigs(configs, args...);
+                handle(configs, args...);
                 return Network(configs, _inputs);
             }
 

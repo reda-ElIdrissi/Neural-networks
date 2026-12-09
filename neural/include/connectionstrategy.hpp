@@ -7,9 +7,11 @@ namespace NEURAL {
 
     //CONFIG
     struct Conv2DConfig{
+        
+        unsigned long channels;
+        unsigned long WIDTH;
+        unsigned long HEIGHT;
 
-        double WIDTH;
-        double HEIGHT;
 
         unsigned long kernel_width;
         unsigned long kernel_height;
@@ -40,6 +42,7 @@ namespace NEURAL {
 
         unsigned long WIDTH;
         unsigned long HEIGHT;
+        unsigned long channels;
 
         unsigned long kernel_width;
         unsigned long kernel_height;

@@ -21,11 +21,12 @@ namespace NEURAL{
         layers.push_back( factory.makeLayer(configs[0]));
         layers.back().connect(inputs);
 
-        for(auto& config : configs){
-            if(config.layer_size==1 )throw std::invalid_argument("Unexpected network width : 0!!!!!!!!!!!!!!!");
+        for(unsigned long i = 1; i < configs.size(); i++){
+            if(configs[i].layer_size==0 )throw std::invalid_argument("Unexpected network width : 0!!!!!!!!!!!!!!!");
 
-            layers.push_back( factory.makeLayer(config));
+            layers.push_back( factory.makeLayer(configs[i]));
             layers.back().connect(layers[i-1].getOutputs());
+            
         }
     }
 
