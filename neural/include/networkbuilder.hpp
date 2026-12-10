@@ -33,7 +33,7 @@ namespace NEURAL {
 
         template<typename... Args>
         //handles convolution layers
-        static void handle(std::vector<LayerConfig>& _configs, Conv2DSpec spec, Shape& shape, Args... args){
+        static void handle(std::vector<LayerConfig>& _configs, Shape& shape, Conv2DSpec spec,  Args... args){
             unsigned long output_width = (unsigned long) ((shape.width + spec.padding*2 - spec.kernel_size) / spec.stride) + 1;
             unsigned long output_height = (unsigned long) ((shape.height + spec.padding*2- spec.kernel_size) / spec.stride) + 1;
             unsigned long output_channels = spec.filters;
@@ -51,7 +51,7 @@ namespace NEURAL {
 
         //handles dense layers
         template<typename... Args>
-        static void handle(std::vector<LayerConfig>& _configs, DenseSpec spec, Shape& shape, Args... args){
+        static void handle(std::vector<LayerConfig>& _configs, Shape& shape, DenseSpec spec, Args... args){
 
             DenseConfig _connection_config;
 
@@ -75,7 +75,7 @@ namespace NEURAL {
                 init.output_size = _inputs.size();
                 std::vector<LayerConfig> configs;
 
-                configs.push_back(init)
+                configs.push_back(init);
                 handle(configs, shape,args...);
 
                 configs.erase(configs.begin());

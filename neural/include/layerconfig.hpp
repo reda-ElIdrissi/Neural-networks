@@ -1,6 +1,5 @@
 #pragma once
 #include "connectionstrategy.hpp"
-#include "layer.hpp"
 namespace NEURAL{
     enum LayerType{
         CONVOLUTION,

@@ -2,9 +2,6 @@
 #include "micrograd/include/graphmanager.hpp"
 
 namespace NEURAL{
-    class LayerConfig{
-        //combine layer_size+_inputs+param futur
-    };
     Network::Network(std::vector<LayerConfig> configs, std::vector<double> _inputs) {
 
         if(!configs.size())  throw std::invalid_argument("Unexpected network depth : 0!!!!!!!!!!!!!!!");

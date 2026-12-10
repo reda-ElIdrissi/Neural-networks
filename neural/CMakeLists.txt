@@ -1,6 +1,8 @@
 add_library(neural STATIC
     src/neurone.cpp
+    src/connectionstrategy.cpp
     src/layer.cpp
+    src/layerfactory.cpp
     src/network.cpp
 )
 target_link_libraries(neural PUBLIC micrograd)

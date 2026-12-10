@@ -3,6 +3,7 @@
 #include "neurone.hpp"
 #include <variant>
 #include "connectionstrategy.hpp"
+#include "layerconfig.hpp"
 
 namespace NEURAL{
 

@@ -16,13 +16,13 @@ namespace ML{
 
         public:
         template<typename... Args>
-        NetworkManager(Shape shape,
+        NetworkManager(NEURAL::Shape shape,
                     std::vector<double> _inputs,
 
                     TRAINING::OptimizerStrategy _strat,
                     TRAINING::LossFunction _loss,
                     TRAINING::OptimizerConfig _config,
-                    Args... args) : model(NEURAL::builder.make( _inputs, shape, args...)), trainer(model, _strat, _loss, _config) {}
+                    Args... args) : model(NEURAL::NetworkBuilder::make(_inputs, shape, args...)), trainer(model, _strat, _loss, _config) {}
 
         void train( std::vector<double>& inputs, std::vector<double> expected, unsigned long batch_size = 4, unsigned long epoch = 15 );
 

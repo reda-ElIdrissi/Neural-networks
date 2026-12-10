@@ -1,5 +1,4 @@
 #include "layerfactory.hpp"
-#include "include/layer.hpp"
 namespace NEURAL{
 
     Layer LayerFactory::makeLayer(LayerConfig config){
@@ -13,9 +12,8 @@ namespace NEURAL{
     }
 
     Layer LayerFactory::makeConvolutionLayer(LayerConfig config){
-        Layer l(config.input_size, config.layer_size, config.function, ConnectionConv2D(config.connection_config));
-        l.setConnectionConfig( config.connection_config);
-        return l;
+        const auto& conv = std::get<Conv2DConfig>(config.connection_config);
+        return Layer(config.input_size, config.layer_size, config.function, ConnectionConv2D(conv));
     }
 
     Layer LayerFactory::makeDenseLayer(LayerConfig config){

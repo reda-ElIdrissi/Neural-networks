@@ -1,5 +1,6 @@
 #include "neural/include/layer.hpp"
 #include <cmath>
+#include <type_traits>
 
 namespace NEURAL {
 
@@ -33,16 +34,14 @@ namespace NEURAL {
     void Layer::setConnectionConfig(ConnectionConfig _config){
 
 
-        std::visit([&_config](ConnectionStrategy& strat){
-
+        std::visit([&_config](auto& strat){
             using Config = typename std::remove_reference_t<decltype(strat)>::Config;
             const auto* cfg = std::get_if<Config>(&_config);
-                   if (!cfg) {
-                       throw std::invalid_argument("Configuration incompatible pour cette connexion");
-                   }
-                   strat.setConfig(*cfg);
-                   
-               }, strat);
+            if (!cfg) {
+                throw std::invalid_argument("Configuration incompatible pour cette connexion");
+            }
+            strat.setConfig(*cfg);
+        }, connection_strat);
     }
 
 

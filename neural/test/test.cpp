@@ -1,4 +1,4 @@
-#include "neural/include/network.hpp"
+#include "neural/include/networkbuilder.hpp"
 
 #include <cmath>
 #include <cstddef>
@@ -9,8 +9,11 @@
 
 namespace {
 
+using NEURAL::DenseSpec;
 using NEURAL::GeLUActivFunc;
 using NEURAL::Network;
+using NEURAL::NetworkBuilder;
+using NEURAL::Shape;
 using NEURAL::tanhActivFunc;
 
 void expect(bool condition, const char* message) {
@@ -41,7 +44,8 @@ void checkPrediction(Network& network, double x, double y) {
 }
 
 void testPrediction() {
-    Network network({2, 2}, {0.5, -0.25}, {tanhActivFunc{}, GeLUActivFunc{}});
+    auto network = NetworkBuilder::make({0.5, -0.25}, Shape{1, 2, 1},
+                                        DenseSpec{2, tanhActivFunc{}}, DenseSpec{2, GeLUActivFunc{}});
     expect(network.getDepth() == 2, "Expected two layers");
     const auto parameters = network.parameters();
     // Two weights followed by the bias for each neuron, in layer order.
@@ -77,16 +81,18 @@ void expectInvalidArgument(Operation operation, const char* label) {
 }
 
 void testValidation() {
-    expectInvalidArgument([] { Network({}, {1.0}, {}); }, "no layers");
-    expectInvalidArgument([] { Network({1}, {}, {tanhActivFunc{}}); }, "no inputs");
-    expectInvalidArgument([] { Network({0}, {1.0}, {tanhActivFunc{}}); }, "empty first layer");
-    expectInvalidArgument([] { Network({1, 0}, {1.0}, {tanhActivFunc{}, GeLUActivFunc{}}); },
-                          "empty second layer");
-    expectInvalidArgument([] { Network({1}, {1.0}, {}); }, "missing activation");
-    expectInvalidArgument([] { Network({1}, {1.0}, {tanhActivFunc{}, GeLUActivFunc{}}); },
-                          "extra activation");
+    expectInvalidArgument([] { NetworkBuilder::make({1.0}, Shape{1, 1, 1}); }, "no layers");
+    expectInvalidArgument([] {
+        NetworkBuilder::make({}, Shape{1, 0, 1}, DenseSpec{1, tanhActivFunc{}});
+    }, "no inputs");
+    expectInvalidArgument([] {
+        NetworkBuilder::make({1.0}, Shape{1, 1, 1}, DenseSpec{0, tanhActivFunc{}});
+    }, "empty first layer");
+    expectInvalidArgument([] {
+        NetworkBuilder::make({1.0}, Shape{1, 1, 1}, DenseSpec{1, tanhActivFunc{}}, DenseSpec{0, GeLUActivFunc{}});
+    }, "empty second layer");
 
-    Network network({1}, {0.5}, {tanhActivFunc{}});
+    auto network = NetworkBuilder::make({0.5}, Shape{1, 1, 1}, DenseSpec{1, tanhActivFunc{}});
     const auto parameters = network.parameters();
     parameters.at(0)(1.0);
     parameters.at(1)(0.0);

@@ -1,4 +1,5 @@
 #pragma once
+#include "layer.hpp"
 #include "layerconfig.hpp"
 namespace NEURAL {
 
