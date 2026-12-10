@@ -13,7 +13,7 @@ namespace NEURAL{
     }
 
     Layer LayerFactory::makeConvolutionLayer(LayerConfig config){
-        Layer l(config.input_size, 1, config.function, ConnectionConv2D(config.connection_config), config.width, config.height);
+        Layer l(config.input_size, config.layer_size, config.function, ConnectionConv2D(config.connection_config), config.width, config.height);
         return l;
     }
 

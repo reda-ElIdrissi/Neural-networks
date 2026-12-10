@@ -27,7 +27,7 @@ namespace NEURAL{
     struct LayerConfig{
 
         unsigned long layer_size;
-        unsigned long input_size; //kernel size if convolution
+        unsigned long input_size; //channels*kernel size^2 if convolution
         unsigned long output_size;
         Activation function;
         LayerType type;

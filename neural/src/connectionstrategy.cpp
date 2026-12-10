@@ -5,24 +5,27 @@ namespace NEURAL{
 
 
     void ConnectionConv2D::operator()(const std::vector<MICROGRAD::Value>& inputs, std::vector<MICROGRAD::Value>& outputs, const std::vector<Neurone>& neurones) const{
-        const Neurone& neurone = neurones[0];
+        for(unsigned long filter = 0; filter < filters; filter++){
+            const Neurone& neurone = neurones[filter];
 
-        for(unsigned long j = 0; j <= HEIGHT-kernel_height+2*padding_height; j+=stride){
+            for(unsigned long j = 0; j <= HEIGHT-kernel_height+2*padding_height; j+=stride){
 
-            for(unsigned long i = 0; i <= WIDTH-kernel_width+2*padding_width; i+=stride){
+                for(unsigned long i = 0; i <= WIDTH-kernel_width+2*padding_width; i+=stride){
 
-                std::vectorMICROGRAD::Value _input;
-                for(unsigned long u = 0; u < kernel_width; u++){
-                    for(unsigned long v =0; v < kernel_height; v++){
-                        _input.push_back(inputs[((j+v)*WIDTH + (i+u))==0?0:((j+v)*WIDTH + (i+u))])
+                    std::vectorMICROGRAD::Value _input;
+                    for(unsigned long channel = 0; channel < channels; channel++){
+
+                        for(unsigned long u = 0; u < kernel_width; u++){
+                            for(unsigned long v =0; v < kernel_height; v++){
+                                _input.push_back(inputs[(((j + channel*HEIGHT)+v)*WIDTH + (i + u + WIDTH*channel)) == 0?0:((j+v)*WIDTH + (i+u))])
 
 
 
-                    }
+                            }
+                        }}
+                    output.push_back(neurone(_input));
                 }
-                output.push_back(neurone(_input));
-            }
-        }
+            }}
     }
 
     void ConnectionDense::operator()(const std::vector<MICROGRAD::Value>& inputs, std::vector<MICROGRAD::Value>& outputs, const std::vector<Neurone>& neurones) const{
