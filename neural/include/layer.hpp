@@ -18,20 +18,18 @@ namespace NEURAL{
             std::vector<MICROGRAD::Value> outputs;
             ConnectionStrategy connection_strat;
             ConnectionConfig connection_config;
-            
+
         public:
             Layer(Layer&& other) noexcept
                     : neurones(std::move(other.neurones)),
                       activation_strategy(std::move(other.activation_strategy)),
                       outputs(std::move(other.outputs)),
-                      connection_strat(std::move(other.connection_strat)),
-                      WIDTH(other.WIDTH),
-                      HEIGHT(other.HEIGHT)
-                {}
+                      connection_strat(std::move(other.connection_strat))
+                { }
 
 
             //                  nombre de poid |        nombre de neurone
-            Layer(unsigned long input_size, unsigned long layer_size , Activation strategy, ConnectionStrategy strat, unsigned long width, unsigned long height );
+            Layer(unsigned long input_size, unsigned long layer_size , Activation strategy, ConnectionStrategy strat);
             //iterate on each neurone avec neurone(outputs)
 
             void connect(const std::vector<MICROGRAD::Value>& inputs);

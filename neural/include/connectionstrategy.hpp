@@ -1,7 +1,8 @@
 #pragma once
 #include <variant>
 #include "micrograd/include/value.hpp"
-#include "micrograd/include/neurone.hpp"
+#include "micrograd/include/graphmanager.hpp"
+#include "neural/include/neurone.hpp"
 
 namespace NEURAL {
 
@@ -35,7 +36,7 @@ namespace NEURAL {
             using Config = DenseConfig;
             void operator()(const std::vector<MICROGRAD::Value>& inputs, std::vector<MICROGRAD::Value>& outputs, const std::vector<Neurone>& neurones) const;
 
-            void setConfig(Config _config)
+            void setConfig(Config _config);
     };
 
     class ConnectionConv2D{
@@ -54,11 +55,13 @@ namespace NEURAL {
         unsigned long stride_width;
         unsigned long stride_height;
 
+        MICROGRAD::Value padding_value;
+
 
 
         public:
             using Config = Conv2DConfig;
-            ConnectionConv2D(Config config) : channels(config.channels), WIDTH(config.WIDTH), HEIGHT(config.HEIGHT), filters(config.filters),kernel_width(config.kernel_width) ,kernel_height(config.kernel_height) ,padding_height(config.padding_height) ,padding_width(config.padding_width) , stride_width(config.stride_width) , stride_height(config.stride_height) {}
+            ConnectionConv2D(Config config) : padding_value(MICROGRAD::GraphManager.getCurrent().newNode(0.0)), channels(config.channels), WIDTH(config.WIDTH), HEIGHT(config.HEIGHT), filters(config.filters),kernel_width(config.kernel_width) ,kernel_height(config.kernel_height) ,padding_height(config.padding_height) ,padding_width(config.padding_width) , stride_width(config.stride_width) , stride_height(config.stride_height) {}
             void operator()(const std::vector<MICROGRAD::Value>& inputs, std::vector<MICROGRAD::Value>& outputs, const std::vector<Neurone>& neurones) const;
             void setConfig(Config _config);
     };

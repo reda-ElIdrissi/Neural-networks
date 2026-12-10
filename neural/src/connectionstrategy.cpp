@@ -8,22 +8,29 @@ namespace NEURAL{
         for(unsigned long filter = 0; filter < filters; filter++){
             const Neurone& neurone = neurones[filter];
 
-            for(unsigned long j = 0; j <= HEIGHT-kernel_height+2*padding_height; j+=stride){
+            for(unsigned long j = 0; j < HEIGHT-kernel_height+2*padding_height; j+=stride_height){
 
-                for(unsigned long i = 0; i <= WIDTH-kernel_width+2*padding_width; i+=stride){
+                for(unsigned long i = 0; i < WIDTH-kernel_width+2*padding_width; i+=stride_width){
 
-                    std::vectorMICROGRAD::Value _input;
+                    std::vector<MICROGRAD::Value> _input;
                     for(unsigned long channel = 0; channel < channels; channel++){
 
                         for(unsigned long u = 0; u < kernel_width; u++){
                             for(unsigned long v =0; v < kernel_height; v++){
-                                _input.push_back(inputs[(((j + channel*HEIGHT)+v)*WIDTH + (i + u + WIDTH*channel)) == 0?0:((j+v)*WIDTH + (i+u))])
+                                if(j+v<padding_height || i+u<padding_width ||j+v>padding_height ||i+u>padding_width){
+                                    padding_value
+                                    _input.push_back(padding_value);
+                                }else{
+                                    _input.push_back(inputs[(j+v+channel*HEIGHT - padding_height)*WIDTH + (i+u - padding_width)]);
+                                }
+
+
 
 
 
                             }
                         }}
-                    output.push_back(neurone(_input));
+                    outputs.push_back(neurone(_input));
                 }
             }}
     }
@@ -45,13 +52,4 @@ namespace NEURAL{
         stride_width=_config.stride_width;
         stride_height=_config.stride_height;
     }
-
-    void ConnectionDense::operator()(const std::vector<MICROGRAD::Value>& inputs, std::vector<MICROGRAD::Value>& outputs, const std::vector<Neurone>& neurones) const{
-        for(auto& neurone : neurones){
-            outputs.push_back(neurone(inputs));
-        }
-    }
-
-
-
 }
