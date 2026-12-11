@@ -1,4 +1,5 @@
 #include "layerfactory.hpp"
+#include "layer.hpp"
 namespace NEURAL{
 
     Layer LayerFactory::makeLayer(LayerConfig config){

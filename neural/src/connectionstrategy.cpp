@@ -18,9 +18,9 @@ namespace NEURAL{
 
                         for(unsigned long u = 0; u < kernel_width; u++){
                             for(unsigned long v =0; v < kernel_height; v++){
-                                if(j+v<padding_height || i+u<padding_width ||j+v-HEIGHT<padding_height ||i+u-WIDTH<padding_width){
+                                if(j+v<padding_height || i+u<padding_width ||j+v<=padding_height + HEIGHT ||i+u<=padding_width+WIDTH){
                                     _input.push_back(padding_value);
-                                    
+
                                 }else{
                                     _input.push_back(inputs[(j+v+channel*HEIGHT - padding_height)*WIDTH + (i+u - padding_width)]);
                                 }

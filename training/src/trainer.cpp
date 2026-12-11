@@ -36,32 +36,36 @@ namespace TRAINING{
 
 
     void Trainer::train(NEURAL::Network& network, std::vector<double> inputs, std::vector<double> expected, unsigned long batch_size, unsigned long epoch ){
-        if(!batch_size){
-            throw std::invalid_argument("expected value size doesnt match input size");
-        }
 
-        INPUT_SAMPLE_SIZE = network.getInputSize();
-        EXPECTED_SAMPLE_SIZE = network.getOutputSize();
-
-        Iter debut_input = inputs.begin();
-        Iter fin_input = inputs.end();
-        Iter debut_expected = expected.begin();
-        Iter fin_expected = expected.end();
-
-        unsigned long input_size = fin_input-debut_input;
-        unsigned long expected_size = fin_expected-debut_expected;
-
-        if( !((input_size*1.0/(INPUT_SAMPLE_SIZE*batch_size))==(expected_size*1.0/(EXPECTED_SAMPLE_SIZE*batch_size))) ){
-            throw std::invalid_argument("expected value size doesnt match input size");
-        }
 
         for (unsigned long i = 0; i < epoch; i++){
+
+            if(!batch_size){
+                throw std::invalid_argument("expected value size doesnt match input size");
+            }
+
+            INPUT_SAMPLE_SIZE = network.getInputSize();
+            EXPECTED_SAMPLE_SIZE = network.getOutputSize();
+
+            Iter debut_input = inputs.begin();
+            Iter fin_input = inputs.end();
+            Iter debut_expected = expected.begin();
+            Iter fin_expected = expected.end();
+
+            unsigned long input_size = fin_input-debut_input;
+            unsigned long expected_size = fin_expected-debut_expected;
+
+            if( !((input_size*1.0/(INPUT_SAMPLE_SIZE*batch_size))==(expected_size*1.0/(EXPECTED_SAMPLE_SIZE*batch_size))) ){
+                throw std::invalid_argument("expected value size doesnt match input size");
+            }
+
             for(; fin_input-debut_input>input_size%(batch_size*INPUT_SAMPLE_SIZE); debut_input+=batch_size*INPUT_SAMPLE_SIZE,debut_expected+=batch_size*EXPECTED_SAMPLE_SIZE){
             processBatch(network, debut_input, debut_input+batch_size*INPUT_SAMPLE_SIZE, debut_expected, debut_expected + batch_size*EXPECTED_SAMPLE_SIZE);
         }
         if(debut_input!=fin_input){
             processBatch(network, debut_input, fin_input, debut_expected, fin_expected );
-        }}
+        }
+    }
 
 
 
