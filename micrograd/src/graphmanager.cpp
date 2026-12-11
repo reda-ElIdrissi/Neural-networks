@@ -181,6 +181,19 @@ namespace MICROGRAD {
 
     }
 
+    Value GraphManager::Exp( const Value rhs){
+        int l_id = -1;
+        int r_id = rhs.getId();
+
+        unsigned int out_id = value_nodes.size();
+
+
+        value_nodes.push_back(ValueNode{std::exp(value_nodes[r_id].data) ,'e', 0, l_id, r_id, ExpBackwardPropStrategy{}});
+
+        return Value(out_id);
+
+    }
+
     Value GraphManager::GeLU( const Value rhs ){
         int l_id = -1;
         int r_id = rhs.getId();

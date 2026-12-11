@@ -13,6 +13,12 @@ namespace MICROGRAD {
 
     };
 
+    class ExpBackwardPropStrategy{
+      public:
+          ExpBackwardPropStrategy() {};
+          void operator()eNode& l_val, ValueNode& r_val, ValueNode& val);
+    };
+
     class tanhBackwardPropStrategy{
       public:
           tanhBackwardPropStrategy() {}
@@ -72,6 +78,12 @@ namespace MICROGRAD {
         l_val.grad += val.grad;
         r_val.grad += val.grad;
     }
+
+    inline ExpBackwardPropStrategy::operator()(ValueNode& l_val, ValueNode& r_val, ValueNode& val) {
+        r_val.grad += val.grad*val.data;
+    }
+
+
     inline void tanhBackwardPropStrategy::operator()(ValueNode& l_val, ValueNode& r_val, ValueNode& val) {
 
         r_val.grad += val.grad*(1-val.data*val.data);

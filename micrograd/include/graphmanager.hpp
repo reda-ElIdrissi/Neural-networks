@@ -33,6 +33,7 @@ namespace MICROGRAD {
                     case '/': return lhs / rhs;
                     case 't': return std::tanh(rhs);
                     case 'g': return normal_cdf(rhs)*rhs;
+                    case 'e': return std::exp(rhs);
                     default : throw std::invalid_argument( "received negative value" );
                               break;
 
@@ -70,6 +71,8 @@ namespace MICROGRAD {
             Value tanh( const Value rhs );
 
             Value GeLU( const Value rhs );
+
+            Value Exp(const Value rhs);
 
             Value mult( const Value lhs,const Value rhs);
 

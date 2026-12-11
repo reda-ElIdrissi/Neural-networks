@@ -31,6 +31,10 @@ namespace MICROGRAD {
          return GraphManager::getCurrent().GeLU(*this);
      }
 
+     Value Value::Exp() const{
+         return GraphManager::getCurrent().Exp(*this);
+     }
+
     void Value::operator()(double _val) const{
 
         GraphManager::getCurrent()[id].data = _val;

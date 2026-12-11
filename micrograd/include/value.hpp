@@ -31,6 +31,8 @@ namespace MICROGRAD {
 
             Value GeLU() const;
 
+            Value Exp() const;
+
             void operator()(double _val) const;
 
             void keepGrad(const bool& _clear) const;

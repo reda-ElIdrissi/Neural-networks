@@ -18,6 +18,14 @@ namespace NEURAL{
             MICROGRAD::Value operator()(const MICROGRAD::Value& rhs) const;
     };
 
+    class SoftMaxActivFunc{
+        std::vector<Value> outputs;
+        public:
+            SoftMaxActivFunc() = default;
+            void setOutputs(std::vector<Value> _outputs) {outputs = _outputs;}
+            MICROGRAD::Value operator()(const MICROGRAD::Value& rhs) const;
+    };
+
     using Activation = std::variant<tanhActivFunc, GeLUActivFunc>;
 
 
@@ -41,5 +49,17 @@ namespace NEURAL{
 
     inline  MICROGRAD::Value GeLUActivFunc::operator()(const MICROGRAD::Value& rhs) const{
         return rhs.GeLU();
+    }
+
+    inline  MICROGRAD::Value SoftMaxActivFunc::operator()(const MICROGRAD::Value& rhs) const{
+        Value s;
+        for(unsigned long i = 0 ; i < outputs.size(); i++){
+            
+            if(outputs[i].getId()==rhs.getId()){continue;}
+            s = s + outputs[i].Exp();
+            
+        }
+
+        return rhs.Exp() / s;
     }
 }

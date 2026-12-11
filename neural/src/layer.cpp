@@ -25,6 +25,10 @@ namespace NEURAL {
         },connection_strat);
 
         std::visit([&](const auto& strategy) {
+            const auto* softmax = std::get_if<SoftMaxActivFunc>(&strategy);
+            if (softmax) {
+                strategy.setOutputs(outputs);
+            }
             for (auto& output : outputs) {
                 output = strategy(output);
             }
