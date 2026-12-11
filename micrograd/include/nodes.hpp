@@ -16,7 +16,7 @@ namespace MICROGRAD {
     class ExpBackwardPropStrategy{
       public:
           ExpBackwardPropStrategy() {};
-          void operator()eNode& l_val, ValueNode& r_val, ValueNode& val);
+          void operator()(ValueNode& l_val, ValueNode& r_val, ValueNode& val);
     };
 
     class tanhBackwardPropStrategy{
@@ -67,7 +67,8 @@ namespace MICROGRAD {
                     SubBackwardPropStrategy,
                     DivBackwardPropStrategy,
                     tanhBackwardPropStrategy,
-                    GeLUBackwardPropStrategy> strategy;
+                    GeLUBackwardPropStrategy,
+                    ExpBackwardPropStrategy> strategy;
 
         //clear = false => noeud persistent + feuille
         bool clear = true;
