@@ -16,7 +16,7 @@ namespace NEURAL {
             poids.push_back(val) ;
         }
 
-        biais(dis(gen));
+        biais(0.0);
         biais.keepGrad(true);
 
     }

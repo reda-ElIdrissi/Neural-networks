@@ -4,6 +4,7 @@ namespace NEURAL{
     enum LayerType{
         CONVOLUTION,
         DENSE,
+        POOLING,
         PLACEHOLDER
     };
 

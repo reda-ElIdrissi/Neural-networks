@@ -1,6 +1,6 @@
 #include "include/trainer.hpp"
 #include <algorithm>
-
+#include <iostream>
 namespace TRAINING{
 
 
@@ -65,6 +65,8 @@ namespace TRAINING{
         if(debut_input!=fin_input){
             processBatch(network, debut_input, fin_input, debut_expected, fin_expected );
         }
+        std::cerr << "Epoch " << i + 1
+                  << "/" << epoch << " completed" << std::endl;
     }
 
 

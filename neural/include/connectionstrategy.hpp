@@ -25,6 +25,23 @@ namespace NEURAL {
 
     struct DenseConfig{};
 
+    struct AveragePooling2DConfig{
+
+        unsigned long channels;
+
+        unsigned long WIDTH;
+        unsigned long HEIGHT;
+
+
+        unsigned long kernel_width;
+        unsigned long kernel_height;
+        unsigned long padding_height;
+        unsigned long padding_width;
+        unsigned long stride_width;
+        unsigned long stride_height;
+
+    };
+
 
 
 
@@ -37,6 +54,29 @@ namespace NEURAL {
             void operator()(const std::vector<MICROGRAD::Value>& inputs, std::vector<MICROGRAD::Value>& outputs, const std::vector<Neurone>& neurones) const;
 
             void setConfig(Config _config);
+    };
+
+    class ConnexionAveragePooling2D{
+        unsigned long channels;
+
+        unsigned long WIDTH;
+        unsigned long HEIGHT;
+
+
+        unsigned long kernel_width;
+        unsigned long kernel_height;
+        unsigned long padding_height;
+        unsigned long padding_width;
+        unsigned long stride_width;
+        unsigned long stride_height;
+
+        MICROGRAD::Value padding_value;
+        public:
+            using Config = AveragePooling2DConfig;
+            ConnexionAveragePooling2D(Config config) : channels(config.channels), WIDTH(config.WIDTH), HEIGHT(config.HEIGHT), kernel_width(config.kernel_width), kernel_height(config.kernel_height) {}
+            void operator()(const std::vector<MICROGRAD::Value>& inputs, std::vector<MICROGRAD::Value>& outputs, const std::vector<Neurone>& neurones) const;
+            void setConfig(Config _config);
+
     };
 
     class ConnectionConv2D{
@@ -70,7 +110,7 @@ namespace NEURAL {
 
 
 
-    using ConnectionStrategy = std::variant<ConnectionDense, ConnectionConv2D>;
-    using ConnectionConfig = std::variant<Conv2DConfig, DenseConfig>;
+    using ConnectionStrategy = std::variant<ConnectionDense, ConnectionConv2D, ConnexionAveragePooling2D>;
+    using ConnectionConfig = std::variant<Conv2DConfig, DenseConfig, AveragePooling2DConfig>;
 
 }

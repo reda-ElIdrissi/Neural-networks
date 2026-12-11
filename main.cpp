@@ -13,7 +13,7 @@ int main() {
 
     constexpr std::size_t imageSize = 3 * 32 * 32;
     constexpr std::size_t classCount = 10;
-    constexpr unsigned long epochs = 30;
+    constexpr unsigned long epochs = 20;
     constexpr unsigned long batchSize = 16;
     constexpr double lr = 0.01;
 
@@ -23,7 +23,7 @@ int main() {
     };
 
     auto train = CIFAR10::load(
-        "data/cifar10/data_batch_1.bin", 2000
+        "data/cifar10/data_batch_1.bin", 15000
     );
 
     std::cerr << "Training dataset loaded: "
@@ -48,8 +48,9 @@ int main() {
         TRAINING::MSE{},
         TRAINING::SgdConfig{lr},
 
-        NEURAL::Conv2DSpec{3, 0, 2, 4, NEURAL::GeLUActivFunc{}},
-        NEURAL::Conv2DSpec{3, 0, 2, 8, NEURAL::GeLUActivFunc{}},
+        NEURAL::Conv2DSpec{3, 1, 2, 8, NEURAL::GeLUActivFunc{}},
+        NEURAL::Conv2DSpec{3, 1, 2, 16, NEURAL::GeLUActivFunc{}},
+        NEURAL::DenseSpec{32, NEURAL::GeLUActivFunc{}},
         NEURAL::DenseSpec{10, NEURAL::tanhActivFunc{}}
     );
 
@@ -58,8 +59,8 @@ int main() {
 
     manager.train(train.inputs, train.expected, batchSize, epochs);
 
-        
-    
+
+
 
     // Testing
     std::size_t correct = 0;

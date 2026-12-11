@@ -7,6 +7,8 @@ namespace NEURAL{
         switch(config.type){
             case DENSE : return makeDenseLayer(config);
             case CONVOLUTION : return makeConvolutionLayer(config);
+            case POOLING : return makePoolingLayer(config);
+
             default : throw std::invalid_argument("Invalid Layer Type!!!!!!!!!!!!!!!");
         }
 
@@ -18,6 +20,12 @@ namespace NEURAL{
     }
 
     Layer LayerFactory::makeDenseLayer(LayerConfig config){
+        Layer l(config.input_size, config.layer_size, config.function, ConnectionDense{});
+        l.setConnectionConfig( config.connection_config);
+        return l;
+    }
+
+    Layer LayerFactory::makePoolingLayer(LayerConfig config){
         Layer l(config.input_size, config.layer_size, config.function, ConnectionDense{});
         l.setConnectionConfig( config.connection_config);
         return l;
