@@ -14,6 +14,10 @@ namespace MICROGRAD {
         return GraphManager::getCurrent().sub(*this, rhs);
     }
 
+    Value Value::operator-() const{
+        return GraphManager::getCurrent().unarySub(*this);
+    }
+
 
     Value Value::operator*(const Value& rhs) const{
         return GraphManager::getCurrent().mult(*this, rhs);

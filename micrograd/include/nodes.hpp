@@ -52,6 +52,14 @@ namespace MICROGRAD {
           void operator()(ValueNode& l_val, ValueNode& r_val, ValueNode& val);
     };
 
+    class UnarySubBackwardPropStrategy{
+      public :
+
+          UnarySubBackwardPropStrategy() {}
+
+          void operator()(ValueNode& l_val, ValueNode& r_val, ValueNode& val);
+    };
+
     class DivBackwardPropStrategy{
         public:
 
@@ -76,7 +84,8 @@ namespace MICROGRAD {
                     tanhBackwardPropStrategy,
                     GeLUBackwardPropStrategy,
                     ExpBackwardPropStrategy,
-                    LnBackwardPropStrategy> strategy;
+                    LnBackwardPropStrategy,
+                    UnarySubBackwardPropStrategy> strategy;
 
         //clear = false => noeud persistent + feuille
         bool clear = true;
@@ -93,7 +102,7 @@ namespace MICROGRAD {
     }
 
     inline void LnBackwardPropStrategy::operator()(ValueNode& l_val, ValueNode& r_val, ValueNode& val) {
-        r_val.grad += val.grad/val.data;
+        r_val.grad += val.grad/r_val.data;
     }
 
 
@@ -115,6 +124,11 @@ namespace MICROGRAD {
 
     inline void SubBackwardPropStrategy::operator()(ValueNode& l_val, ValueNode& r_val, ValueNode& val) {
         l_val.grad += val.grad;
+        r_val.grad -= val.grad;
+    }
+
+    inline void UnarySubBackwardPropStrategy::operator()(ValueNode& l_val, ValueNode& r_val, ValueNode& val) {
+
         r_val.grad -= val.grad;
     }
 

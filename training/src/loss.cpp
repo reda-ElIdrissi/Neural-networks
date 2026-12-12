@@ -44,7 +44,7 @@ namespace TRAINING{
             val = val + temp;
         }
 
-        return MICROGRAD::GraphManager::getCurrent().newNode(1.0/outputs.size())*val ;
+        return val ;
 
     }
 

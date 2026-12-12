@@ -27,7 +27,7 @@ namespace NEURAL{
             MICROGRAD::Value operator()(const MICROGRAD::Value& rhs) const;
     };
 
-    using Activation = std::variant<tanhActivFunc, GeLUActivFunc>;
+    using Activation = std::variant<tanhActivFunc, GeLUActivFunc, SoftMaxActivFunc>;
 
 
 
@@ -53,8 +53,8 @@ namespace NEURAL{
     }
 
     inline  MICROGRAD::Value SoftMaxActivFunc::operator()(const MICROGRAD::Value& rhs) const{
-        if(!outputs.size()){std::invalid_argument( "softmax's input is empty!!!!!!!!!!!!!!" );}
-        MICROGRAD::Value s  = outputs[0];
+        if(!outputs.size()){throw std::invalid_argument( "softmax's input is empty!!!!!!!!!!!!!!" );}
+        MICROGRAD::Value s  = outputs[0].Exp();
         // optimisation : manb9ach n3awd n7sb la somme kola merra alors que maktbdlch
         for(unsigned long i = 1 ; i < outputs.size(); i++){
 

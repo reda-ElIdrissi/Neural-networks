@@ -29,6 +29,7 @@ namespace MICROGRAD {
                 switch (_expr){
                     case '+': return lhs + rhs;
                     case '-': return lhs - rhs;
+                    case 'm': return -rhs;
                     case '*': return lhs * rhs;
                     case '/': return lhs / rhs;
                     case 't': return std::tanh(rhs);
@@ -68,6 +69,8 @@ namespace MICROGRAD {
             Value add( const Value lhs,const Value rhs);
 
             Value sub( const Value lhs,const Value rhs);
+
+            Value unarySub(const Value rhs);
 
             Value tanh( const Value rhs );
 

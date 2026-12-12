@@ -19,9 +19,9 @@ namespace TRAINING{
                 const std::vector<MICROGRAD::Value>& outputs,
                 const std::vector<MICROGRAD::Value>& expected
             );
-    }
+    };
 
-    using LossFunction = std::variant<MSE>;
+    using LossFunction = std::variant<MSE, CrossEntropy>;
 
     class Loss{
         private:
