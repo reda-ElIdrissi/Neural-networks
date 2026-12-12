@@ -24,11 +24,13 @@ namespace NEURAL {
             strategy(inputs, outputs, neurones);
         },connection_strat);
 
+        auto* softmax = std::get_if<SoftMaxActivFunc>(&activation_strategy);
+        if (softmax) {
+            softmax->setOutputs(outputs);
+        }
+
         std::visit([&](const auto& strategy) {
-            const auto* softmax = std::get_if<SoftMaxActivFunc>(&strategy);
-            if (softmax) {
-                strategy.setOutputs(outputs);
-            }
+
             for (auto& output : outputs) {
                 output = strategy(output);
             }

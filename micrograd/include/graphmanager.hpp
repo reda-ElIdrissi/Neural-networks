@@ -34,7 +34,7 @@ namespace MICROGRAD {
                     case 't': return std::tanh(rhs);
                     case 'g': return normal_cdf(rhs)*rhs;
                     case 'e': return std::exp(rhs);
-                    default : throw std::invalid_argument( "received negative value" );
+                    default : throw std::invalid_argument( "received negative value!!!!!!!!!" );
                               break;
 
                 }
