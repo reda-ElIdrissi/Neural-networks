@@ -13,6 +13,14 @@ namespace TRAINING{
                                     );
     };
 
+    class CrossEntropy{
+        public:
+            MICROGRAD::Value operator()(
+                const std::vector<MICROGRAD::Value>& outputs,
+                const std::vector<MICROGRAD::Value>& expected
+            );
+    }
+
     using LossFunction = std::variant<MSE>;
 
     class Loss{

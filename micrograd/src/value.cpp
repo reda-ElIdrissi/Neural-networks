@@ -35,6 +35,10 @@ namespace MICROGRAD {
          return GraphManager::getCurrent().Exp(*this);
      }
 
+     Value Value::ln() const{
+         return GraphManager::getCurrent().Ln(*this);
+     }
+
     void Value::operator()(double _val) const{
 
         GraphManager::getCurrent()[id].data = _val;

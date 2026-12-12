@@ -33,6 +33,8 @@ namespace MICROGRAD {
 
             Value Exp() const;
 
+            Value ln() const;
+
             void operator()(double _val) const;
 
             void keepGrad(const bool& _clear) const;

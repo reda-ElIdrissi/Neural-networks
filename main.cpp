@@ -7,6 +7,7 @@
 
 #include "networkmanager/include/NetworkManager.hpp"
 #include "cifar10_loader.hpp"
+#include "neural/include/layerconfig.hpp"
 
 int main() {
     std::cerr << "Program started" << std::endl;
@@ -45,13 +46,13 @@ int main() {
         std::vector<double>(imageSize, 0.0),
 
         TRAINING::SGD{lr},
-        TRAINING::MSE{},
+        TRAINING::CrossEntropy{},
         TRAINING::SgdConfig{lr},
 
         NEURAL::Conv2DSpec{3, 1, 2, 8, NEURAL::GeLUActivFunc{}},
         NEURAL::Conv2DSpec{3, 1, 2, 16, NEURAL::GeLUActivFunc{}},
         NEURAL::DenseSpec{32, NEURAL::GeLUActivFunc{}},
-        NEURAL::DenseSpec{10, NEURAL::tanhActivFunc{}}
+        NEURAL::DenseSpec{10, NEURAL::SoftMaxActivFunc{}}
     );
 
     std::cerr << "Network constructed" << std::endl;

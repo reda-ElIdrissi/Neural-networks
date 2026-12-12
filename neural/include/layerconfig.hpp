@@ -19,11 +19,11 @@ namespace NEURAL{
     };
 
     class SoftMaxActivFunc{
-        std::vector<Value> outputs;
+        std::vector<MICROGRAD::Value> outputs;
 
         public:
             SoftMaxActivFunc() = default;
-            void setOutputs(std::vector<Value> _outputs) {outputs = _outputs;}
+            void setOutputs(std::vector<MICROGRAD::Value> _outputs) {outputs = _outputs;}
             MICROGRAD::Value operator()(const MICROGRAD::Value& rhs) const;
     };
 
@@ -54,7 +54,7 @@ namespace NEURAL{
 
     inline  MICROGRAD::Value SoftMaxActivFunc::operator()(const MICROGRAD::Value& rhs) const{
         if(!outputs.size()){std::invalid_argument( "softmax's input is empty!!!!!!!!!!!!!!" );}
-        Value s  = outputs[0];
+        MICROGRAD::Value s  = outputs[0];
         // optimisation : manb9ach n3awd n7sb la somme kola merra alors que maktbdlch
         for(unsigned long i = 1 ; i < outputs.size(); i++){
 

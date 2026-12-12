@@ -23,7 +23,30 @@ namespace TRAINING{
 
         return MICROGRAD::GraphManager::getCurrent().newNode(1.0/outputs.size())*val ;
 
+    }
+
+    MICROGRAD::Value CrossEntropy::operator()(
+                                    const std::vector<MICROGRAD::Value>& outputs,
+                                    const std::vector<MICROGRAD::Value>& expected
+                                    ){
+
+        if(!expected.size()) throw std::invalid_argument("Unexpected result size : 0!!!!!!!!!!!!!!!");
+        if(!outputs.size()) throw std::invalid_argument("Unexpected output size : 0!!!!!!!!!!!!!!!");
+        if(expected.size() != outputs.size()) throw std::invalid_argument("result size does not match result size!!!!!!!!!!!!!!!");
+
+
+        MICROGRAD::Value temp = -expected[0]*outputs[0].ln();
+        MICROGRAD::Value val = temp;
+
+        for(unsigned long i = 1; i < outputs.size();i++){
+
+            temp = -expected[i]*outputs[i].ln();
+            val = val + temp;
         }
+
+        return MICROGRAD::GraphManager::getCurrent().newNode(1.0/outputs.size())*val ;
+
+    }
 
     MICROGRAD::Value Loss::getOutput(){
         return output;
