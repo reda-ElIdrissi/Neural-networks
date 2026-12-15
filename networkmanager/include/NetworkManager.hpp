@@ -5,13 +5,24 @@
 #include <string>
 #include <vector>
 #include "neural/include/layerconfig.hpp"
+
+
 namespace ML{
+
+    struct ModelData{
+        Shape shape;
+        unsigned long version;
+        unsigned long layer_number;
+
+    };
+
     class NetworkManager{
 
         NEURAL::Network model;
         TRAINING::Trainer trainer;
-        //add a string containing path of manifest (contains path to all saved models)
+        string manifest_path;
 
+        std::vector<string> model_paths;
 
 
         public:
@@ -26,10 +37,10 @@ namespace ML{
 
         void train( std::vector<double>& inputs, std::vector<double> expected, unsigned long batch_size = 4, unsigned long epoch = 15 );
 
-        //void exportModel();
-        //void importModel(unsigned long id);
-        //void importNewModel(string path);
-        //
+        void exportModel();
+        void importModel(unsigned long id);
+        void importNewModel(string path);
+
         std::vector<double> predict(std::vector<double> inputs);
     };
 
