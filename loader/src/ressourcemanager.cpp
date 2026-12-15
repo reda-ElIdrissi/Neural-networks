@@ -39,6 +39,15 @@ namespace LOADER{
         }
     }
 
+    void RessourceManager::writeArray(std::fstream& file, const std::vector<T>& v){
+        unsigned long size = static_cast<unsigned long>(v.size());
+        write(file, size);
+
+        if(!file.write(v.data(), size)) {
+             throw std::runtime_error("Failed to save array");
+        }
+    }
+
     RessourceManager::RessourceManager() {
         std::ifstream file(manifest_path, std::ios::binary);
 
@@ -79,7 +88,7 @@ namespace LOADER{
                 if(l_config.type == SerializedLayerType::DENSE) {l_config.kernel_config = nullptr; continue;}
 
                 KernelConfig* k_config = new KernelConfig();
-                file.read(reinterpret_cast<char*>(k_config), sizeof(k_config));
+                file.read(reinterpret_cast<char*>(k_config), sizeof(KernelConfig));
 
                 l_config.kernel_config = k_config;
 
@@ -126,13 +135,17 @@ namespace LOADER{
         write(file, res.version);
         writeString(file, manifest_path.string() + res.name);
         write(file, res.shape);
-        write(file, res.layer_config.size());
+        write(file, static_cast<unsigned long> res.layer_config.size());
         for(auto& config : res.layer_config){
             write(file, config);
             if(config.type == SerializedLayerType::DENSE)continue;
             write(file, *config.kernel_config);
         }
+        file.close();
 
+        std::fstream file(manifest_path.string() + res.name, std::ios::binary | std::ios::in | std::ios::out );
+        writeArray(file, parameters);
     }
+
 
 }

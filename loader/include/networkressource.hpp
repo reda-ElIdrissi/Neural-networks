@@ -16,6 +16,8 @@ namespace LOADER{
 
         std::vector<LayerConfig> layer_config;
 
+        std::vector<double> parameters;
+
 
     };
 }
