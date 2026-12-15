@@ -85,7 +85,7 @@ namespace LOADER{
                 LayerConfig l_config;
                 file.read(reinterpret_cast<char*>(&l_config), sizeof(l_config));
 
-                if(l_config.type == SerializedLayerType::DENSE) {l_config.kernel_config = nullptr; continue;}
+                if(l_config.type == SerializedLayerType::DENSE) {l_config.kernel_config = nullptr;res.layer_config.push_back(l_config); continue;}
 
                 KernelConfig* k_config = new KernelConfig();
                 file.read(reinterpret_cast<char*>(k_config), sizeof(KernelConfig));
