@@ -2,42 +2,20 @@
 
 #include "network.hpp"
 #include "layerconfig.hpp"
+#include "layerspecs.hpp"
+#include <stdexcept>
 
 
+namespace LOADER {
+    class NetworkRessourceBridge;
+}
 
 namespace NEURAL {
-
-    struct Shape{
-        unsigned long channels;
-        unsigned long width;
-        unsigned long  height;
-
-    };
-
-    struct Conv2DSpec{
-        unsigned long kernel_size;
-        unsigned long padding = 0;
-        unsigned long stride = 1;
-        unsigned long filters;
-        Activation function;
-    };
-
-    struct AvPool2DSpec{
-        unsigned long kernel_size;
-        unsigned long padding = 0;
-        unsigned long stride = 1;
-        Activation function;
-    };
-
-    struct DenseSpec{
-        unsigned long size;
-        Activation function;
-    };
 
     class NetworkBuilder{
 
 
-
+        friend class LOADER::NetworkRessourceBridge;
         template<typename... Args>
         //handles convolution layers
         static void handle(std::vector<LayerConfig>& _configs, Shape& shape, Conv2DSpec spec,  Args... args){
@@ -59,6 +37,8 @@ namespace NEURAL {
         //handles dense layers
         template<typename... Args>
         static void handle(std::vector<LayerConfig>& _configs, Shape& shape, DenseSpec spec, Args... args){
+            if (spec.size == 0)
+                throw std::invalid_argument("Dense layer size must be positive");
 
             DenseConfig _connection_config;
 
@@ -93,16 +73,23 @@ namespace NEURAL {
 
         public:
             template<typename... Args>
-            static Network make(std::vector<double> _inputs, Shape shape, Args... args){
-
-                LayerConfig init;
-                init.output_size = _inputs.size();
+            static std::vector<LayerConfig> prepareData( unsigned long input_size , Shape shape, Args... args){
+                LayerConfig init{};
+                init.output_size = input_size;
                 std::vector<LayerConfig> configs;
 
                 configs.push_back(init);
                 handle(configs, shape,args...);
 
                 configs.erase(configs.begin());
+                return configs;
+            }
+
+            template<typename... Args>
+            static Network make(std::vector<double> _inputs, Shape shape, Args... args){
+
+                std::vector<LayerConfig> configs = prepareData(_inputs.size(), shape,args...);
+
                 return Network(configs, _inputs);
             }
 

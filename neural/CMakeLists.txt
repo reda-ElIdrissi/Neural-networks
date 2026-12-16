@@ -1,4 +1,5 @@
 add_library(neural STATIC
+    include/layerspecs.hpp
     src/neurone.cpp
     src/connectionstrategy.cpp
     src/layer.cpp

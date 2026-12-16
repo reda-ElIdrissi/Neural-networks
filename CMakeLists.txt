@@ -8,11 +8,19 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 # On a fresh build directory, each higher-level module follows its dependency.
 # Cached options keep their previous values: set dependent options explicitly when needed.
 option(NEURAL_BUILD "Build the neural network library" ON)
+option(LOADER_BUILD "Build the model resource loader" ${NEURAL_BUILD})
 option(TRAINING_BUILD "Build the training library" ${NEURAL_BUILD})
 option(NETWORKMANAGER_BUILD "Build the NetworkManager library" ${TRAINING_BUILD})
 option(NETWORKMANAGER_BUILD_APP "Build the application from the root main.cpp" OFF)
 option(MICROGRAD_BUILD_EXAMPLE "Build the standalone MicroGrad demonstration" OFF)
 option(BUILD_TESTING "Build and register the existing tests" OFF)
+
+if(LOADER_BUILD AND NOT NEURAL_BUILD)
+    message(FATAL_ERROR
+        "LOADER_BUILD=ON requires NEURAL_BUILD=ON. "
+        "Enable NEURAL_BUILD or configure with -DLOADER_BUILD=OFF."
+    )
+endif()
 
 if(TRAINING_BUILD AND NOT NEURAL_BUILD)
     message(FATAL_ERROR
@@ -78,6 +86,24 @@ if(NEURAL_BUILD)
     add_subdirectory(neural)
 endif()
 
+if(LOADER_BUILD)
+    add_library(loader STATIC
+        loader/src/networkressourcebridge.cpp
+        loader/include/networkressourcebridge.hpp
+        loader/src/ressourcemanager.cpp
+        loader/include/ressourcemanager.hpp
+        loader/include/networkressource.hpp
+        loader/include/layerconfig.hpp
+        loader/include/ressourcetype.hpp
+    )
+    target_compile_features(loader PUBLIC cxx_std_17)
+    target_link_libraries(loader PUBLIC neural)
+    target_include_directories(loader
+        PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/loader/include"
+        PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/loader"
+    )
+endif()
+
 # The training module now contains the loss, optimizer and training loop.
 # Public dependencies propagate neural and micrograd to consuming applications.
 if(TRAINING_BUILD)
@@ -104,6 +130,9 @@ if(NETWORKMANAGER_BUILD)
     )
     target_compile_features(networkmanager PUBLIC cxx_std_17)
     target_link_libraries(networkmanager PUBLIC training)
+    if(LOADER_BUILD)
+        target_link_libraries(networkmanager PRIVATE loader)
+    endif()
     target_include_directories(networkmanager
         PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/networkmanager/include"
         PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/networkmanager"

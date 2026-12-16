@@ -2,7 +2,19 @@
 #include <climits>
 #include <type_traits>
 #include <utility>
+
 namespace LOADER{
+    namespace {
+        // Keep the original manifest layout, including the former pointer slot.
+        struct LayerRecord {
+            SerializedLayerType type;
+            SerializedActivationFunction function;
+            unsigned long layer_size;
+            unsigned long input_size;
+            unsigned long output_size;
+            std::uintptr_t reserved;
+        };
+    }
 
 
     std::string RessourceManager::readString(std::ifstream& file){
@@ -39,11 +51,12 @@ namespace LOADER{
         }
     }
 
+    template <typename T>
     void RessourceManager::writeArray(std::fstream& file, const std::vector<T>& v){
         unsigned long size = static_cast<unsigned long>(v.size());
         write(file, size);
 
-        if(!file.write(v.data(), size)) {
+        if(!file.write(reinterpret_cast<const char*>(v.data()), size * sizeof(T))) {
              throw std::runtime_error("Failed to save array");
         }
     }
@@ -76,23 +89,25 @@ namespace LOADER{
 
             res.weight_path = readString(file);
 
-            res.shape;
+            file.read(reinterpret_cast<char*>(&res.input_size), sizeof(res.input_size));
+
+
             file.read(reinterpret_cast<char*>(&res.shape), sizeof(res.shape));
 
             unsigned long layer_number;
             file.read(reinterpret_cast<char*>(&layer_number), sizeof(layer_number));
             for(unsigned long j = 0; j < layer_number; j++){
-                LayerConfig l_config;
-                file.read(reinterpret_cast<char*>(&l_config), sizeof(l_config));
-
-                if(l_config.type == SerializedLayerType::DENSE) {l_config.kernel_config = nullptr;res.layer_config.push_back(l_config); continue;}
-
-                KernelConfig* k_config = new KernelConfig();
-                file.read(reinterpret_cast<char*>(k_config), sizeof(KernelConfig));
-
-                l_config.kernel_config = k_config;
-
-                res.layer_config.push_back(l_config);
+                LayerRecord record{};
+                if (!file.read(reinterpret_cast<char*>(&record), sizeof(record)))
+                    throw std::runtime_error("Failed to read layer configuration");
+                LayerConfig layer{record.type, record.function, record.layer_size,
+                                  record.input_size, record.output_size, std::nullopt};
+                if (layer.type != SerializedLayerType::DENSE) {
+                    auto& kernel = layer.kernel_config.emplace();
+                    if (!file.read(reinterpret_cast<char*>(&kernel), sizeof(kernel)))
+                        throw std::runtime_error("Failed to read kernel configuration");
+                }
+                res.layer_config.push_back(layer);
 
 
 
@@ -109,6 +124,10 @@ namespace LOADER{
 
 
     void RessourceManager::save(NetworkRessource res){
+        for (const auto& layer : res.layer_config) {
+            if (layer.type != SerializedLayerType::DENSE && !layer.kernel_config)
+                throw std::invalid_argument("Missing kernel configuration");
+        }
 
         std::fstream file(manifest_path, std::ios::binary | std::ios::in | std::ios::out );
         if (!file) {
@@ -130,21 +149,24 @@ namespace LOADER{
         }
 
         file.seekp(0, std::ios::end);
+
         writeString(file, res.name);
 
         write(file, res.version);
         writeString(file, manifest_path.string() + res.name);
+        write(file, res.input_size);
         write(file, res.shape);
-        write(file, static_cast<unsigned long> res.layer_config.size());
+        write(file, static_cast<unsigned long>(res.layer_config.size()));
         for(auto& config : res.layer_config){
-            write(file, config);
+            write(file, LayerRecord{config.type, config.function, config.layer_size,
+                                    config.input_size, config.output_size, 0});
             if(config.type == SerializedLayerType::DENSE)continue;
             write(file, *config.kernel_config);
         }
         file.close();
 
-        std::fstream file(manifest_path.string() + res.name, std::ios::binary | std::ios::in | std::ios::out );
-        writeArray(file, parameters);
+        file.open(manifest_path.string() + res.name, std::ios::binary | std::ios::in | std::ios::out );
+        writeArray(file, res.parameters);
     }
 
 

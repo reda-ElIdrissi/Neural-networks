@@ -8,21 +8,17 @@
 
 
 namespace ML{
-
-    struct ModelData{
-        Shape shape;
-        unsigned long version;
-        unsigned long layer_number;
-
-    };
+    
 
     class NetworkManager{
 
         NEURAL::Network model;
         TRAINING::Trainer trainer;
-        string manifest_path;
+        std::string manifest_path;
 
-        std::vector<string> model_paths;
+        std::vector<std::string> model_paths;
+
+        NEURAL::ModelData data;
 
 
         public:
@@ -39,7 +35,8 @@ namespace ML{
 
         void exportModel();
         void importModel(unsigned long id);
-        void importNewModel(string path);
+        std::vector<std::string> viewModels();
+        void importNewModel(std::string path);
 
         std::vector<double> predict(std::vector<double> inputs);
     };

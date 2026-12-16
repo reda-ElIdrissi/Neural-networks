@@ -11,7 +11,10 @@ namespace LOADER{
     struct NetworkRessource{
         std::string name;
         unsigned long version;
+        
         std::filesystem::path weight_path;
+        
+        unsigned long input_size;
         NEURAL::Shape shape;
 
         std::vector<LayerConfig> layer_config;

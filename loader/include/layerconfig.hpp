@@ -1,5 +1,6 @@
 #pragma once
 #include "ressourcetype.hpp"
+#include <optional>
 
 namespace LOADER{
 
@@ -25,7 +26,7 @@ namespace LOADER{
         unsigned long layer_size;
         unsigned long input_size;
         unsigned long output_size;
-        KernelConfig* kernel_config;
+        std::optional<KernelConfig> kernel_config;
     };
 
 

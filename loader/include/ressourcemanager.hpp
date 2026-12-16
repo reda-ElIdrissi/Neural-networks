@@ -27,6 +27,9 @@ namespace LOADER{
       template <typename T>
       void write(std::fstream& file, const T& w);
 
+      template <typename T>
+      void writeArray(std::fstream& file, const std::vector<T>& v);
+
       public:
           RessourceManager();
           void save( NetworkRessource res);
