@@ -7,7 +7,7 @@
 
 #include "networkmanager/include/NetworkManager.hpp"
 #include "cifar10_loader.hpp"
-#include "neural/include/layerconfig.hpp"
+#include "neural/include/layerspecs.hpp"
 
 int main() {
     std::cerr << "Program started" << std::endl;
@@ -42,6 +42,7 @@ int main() {
     }
 
     ML::NetworkManager manager(
+        "cifar10_convolution",
         NEURAL::Shape{3, 32, 32},
         std::vector<double>(imageSize, 0.0),
 
@@ -107,6 +108,9 @@ int main() {
 
     std::cout << "\nCorrect: " << correct << "/" << test.size()
               << "\nAccuracy: " << accuracy << "%\n\n";
+
+    manager.exportModel();
+    std::cout << manager.viewModels() << "%\n\n";
 
     return 0;
 }
