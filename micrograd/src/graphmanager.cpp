@@ -75,21 +75,59 @@ namespace MICROGRAD {
 
     }
 
+    void GraphManager::forwardRange(const Value& beg, const Value& end){
+        if(!value_nodes.size()) return;
+
+        unsigned long start_id = beg.id;
+        unsigned long end_id = end.id;
+
+        unsigned long start_id = _val.id;
+        unsigned long end_id = value_nodes.size()-1;
+
+        for(unsigned long i = start_id; i <= end_id; i++){
+            ValueNode& current_node = value_nodes[i];
+
+
+
+            if(current_node.left_child!=-1 ||current_node.right_child!=-1)
+            current_node.data = parse(current_node.left_child!=-1?value_nodes[current_node.left_child].data:0, current_node.op, current_node.right_child!=-1?value_nodes[current_node.right_child].data:0);
+        }
+    }
+
+
+    //forwardFrom
     void GraphManager::forward(const Value& _val){
         if(!value_nodes.size()) return;
 
-            unsigned long start_id = _val.id;
-            unsigned long end_id = value_nodes.size()-1;
+        unsigned long start_id = _val.id;
+        unsigned long end_id = value_nodes.size()-1;
 
-            for(unsigned long i = start_id; i <= end_id; i++){
-                ValueNode& current_node = value_nodes[i];
+        for(unsigned long i = start_id; i <= end_id; i++){
+            ValueNode& current_node = value_nodes[i];
 
 
 
-                if(current_node.left_child!=-1 ||current_node.right_child!=-1)
-                current_node.data = parse(current_node.left_child!=-1?value_nodes[current_node.left_child].data:0, current_node.op, current_node.right_child!=-1?value_nodes[current_node.right_child].data:0);
-            }
+            if(current_node.left_child!=-1 ||current_node.right_child!=-1)
+            current_node.data = parse(current_node.left_child!=-1?value_nodes[current_node.left_child].data:0, current_node.op, current_node.right_child!=-1?value_nodes[current_node.right_child].data:0);
         }
+    }
+
+    void GraphManager::ForwardTo(const Value& _val){
+        if(!value_nodes.size()) return;
+
+        unsigned long start_id = 0;
+        unsigned long end_id =  _val.id;
+
+        for(unsigned long i = start_id; i <= end_id; i++){
+            ValueNode& current_node = value_nodes[i];
+
+
+
+            if(current_node.left_child!=-1 ||current_node.right_child!=-1)
+            current_node.data = parse(current_node.left_child!=-1?value_nodes[current_node.left_child].data:0, current_node.op, current_node.right_child!=-1?value_nodes[current_node.right_child].data:0);
+        }
+    }
+
 
     void GraphManager::clearAllGrad(){
         for(unsigned long i = 0; i < value_nodes.size();i++){

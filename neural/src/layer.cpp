@@ -55,6 +55,14 @@ namespace NEURAL {
         return outputs;
     }
 
+    void Layer::setOutputs(std::vector<MICROGRAD::Value> values){
+        for (unsigned long i = 0; i < values.size(); i++){
+            outputs[i](values);
+        }
+
+    }
+
+
     std::vector<MICROGRAD::Value> Layer::parameters(){
         std::vector<MICROGRAD::Value> param;
 

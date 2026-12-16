@@ -41,6 +41,8 @@ namespace NEURAL{
 
             void setConnectionConfig(ConnectionConfig _config);
 
+            void setOutputs(std::vector<MICROGRAD::Value> values);
+
             std::vector<MICROGRAD::Value> parameters();
     };
 
