@@ -19,7 +19,8 @@ namespace NEURAL{
         layers.back().connect(inputs);
 
         for(unsigned long i = 1; i < configs.size(); i++){
-            if(configs[i].layer_size==0 )throw std::invalid_argument("Unexpected network width : 0!!!!!!!!!!!!!!!");
+            if (configs[i].type != POOLING && configs[i].layer_size == 0)
+                throw std::invalid_argument("Unexpected network width of zero");
 
             layers.push_back( factory.makeLayer(configs[i]));
             layers.back().connect(layers[i-1].getOutputs());

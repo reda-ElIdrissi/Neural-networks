@@ -12,9 +12,9 @@ namespace TRAINING{
         private:
 
 
-            unsigned long INPUT_SAMPLE_SIZE;
+            unsigned long INPUT_SAMPLE_SIZE = 0;
             //network.getOutputs
-            unsigned long EXPECTED_SAMPLE_SIZE;
+            unsigned long EXPECTED_SAMPLE_SIZE = 0;
             Optimizer optimizer;
             Loss loss;
             std::vector<MICROGRAD::Value> expected;
@@ -26,8 +26,9 @@ namespace TRAINING{
 
         public:
 
-            Trainer(NEURAL::Network& network, OptimizerStrategy _strat, LossFunction _loss, OptimizerConfig _config) : loss(_loss, network.getOutputs(), {}),
-                                                                                                optimizer(_strat, _config) {}
+            Trainer(NEURAL::Network& network, OptimizerStrategy _strat, LossFunction _loss, OptimizerConfig _config)
+                : optimizer(_strat, _config), loss(_loss, network.getOutputs(), {}) {}
+            void bind(const NEURAL::Network& network) { loss.bind(network.getOutputs()); }
             void train(NEURAL::Network& network, std::vector<double> inputs, std::vector<double> expected, unsigned long batch_size = 4, unsigned long epoch = 10 );
 
     };

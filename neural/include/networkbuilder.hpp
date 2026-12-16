@@ -3,40 +3,48 @@
 #include "network.hpp"
 #include "layerconfig.hpp"
 #include "layerspecs.hpp"
+#include <climits>
 #include <stdexcept>
+#include <utility>
 
-
-namespace LOADER {
-    class NetworkRessourceBridge;
-}
 
 namespace NEURAL {
 
     class NetworkBuilder{
 
 
-        friend class LOADER::NetworkRessourceBridge;
-        template<typename... Args>
-        //handles convolution layers
-        static void handle(std::vector<LayerConfig>& _configs, Shape& shape, Conv2DSpec spec,  Args... args){
-            unsigned long output_width = (unsigned long) ((shape.width + spec.padding*2 - spec.kernel_size) / spec.stride) + 1;
-            unsigned long output_height = (unsigned long) ((shape.height + spec.padding*2- spec.kernel_size) / spec.stride) + 1;
+        static unsigned long volume(const Shape& shape) {
+            if (!shape.channels || !shape.width || !shape.height ||
+                shape.width > ULONG_MAX / shape.height / shape.channels)
+                throw std::invalid_argument("Invalid spatial layer dimensions");
+            return shape.width * shape.height * shape.channels;
+        }
+
+        static unsigned long extent(unsigned long size, unsigned long kernel,
+                                    unsigned long padding, unsigned long stride) {
+            if (!kernel || !stride || padding > (ULONG_MAX - size) / 2 ||
+                kernel > size + 2 * padding)
+                throw std::invalid_argument("Invalid kernel, padding or stride");
+            return (size + 2 * padding - kernel) / stride + 1;
+        }
+
+        static void handle(std::vector<LayerConfig>& _configs, Shape& shape, const Conv2DSpec& spec){
+            if (volume(shape) != _configs.back().output_size)
+                throw std::invalid_argument("Convolution input shape mismatch");
+            unsigned long output_width = extent(shape.width, spec.kernel_size, spec.padding, spec.stride);
+            unsigned long output_height = extent(shape.height, spec.kernel_size, spec.padding, spec.stride);
             unsigned long output_channels = spec.filters;
 
             Conv2DConfig _connection_config{shape.channels, shape.width, shape.height, spec.filters,spec.kernel_size, spec.kernel_size, spec.padding, spec.padding, spec.stride, spec.stride};
-            LayerConfig config{spec.filters, spec.kernel_size*spec.kernel_size*shape.channels, output_width*output_height*output_channels, spec.function, CONVOLUTION,_connection_config};
+            LayerConfig config{spec.filters, volume({shape.channels, spec.kernel_size, spec.kernel_size}),
+                               volume({output_channels, output_width, output_height}), spec.function, CONVOLUTION,_connection_config};
             shape.width = output_width;
             shape.height = output_height;
             shape.channels = output_channels;
             _configs.push_back(config);
-            handle(_configs, shape, args...);
-
-
         }
 
-        //handles dense layers
-        template<typename... Args>
-        static void handle(std::vector<LayerConfig>& _configs, Shape& shape, DenseSpec spec, Args... args){
+        static void handle(std::vector<LayerConfig>& _configs, Shape&, const DenseSpec& spec){
             if (spec.size == 0)
                 throw std::invalid_argument("Dense layer size must be positive");
 
@@ -44,53 +52,55 @@ namespace NEURAL {
 
             LayerConfig config{spec.size,  _configs.back().output_size , spec.size, spec.function, DENSE,_connection_config};
             _configs.push_back(config);
-            handle(_configs, shape, args...);
-
         }
 
-        //handles Pooling Layer
-        template<typename... Args>
-        static void handle(std::vector<LayerConfig>& _configs, Shape& shape, AvPool2DSpec spec, Args... args){
+        static void handle(std::vector<LayerConfig>& _configs, Shape& shape, const AvPool2DSpec& spec){
 
-            unsigned long output_width = (unsigned long) ((shape.width + spec.padding*2 - spec.kernel_size) / spec.stride) + 1;
-            unsigned long output_height = (unsigned long) ((shape.height + spec.padding*2- spec.kernel_size) / spec.stride) + 1;
+            if (volume(shape) != _configs.back().output_size)
+                throw std::invalid_argument("Pooling input shape mismatch");
+            unsigned long output_width = extent(shape.width, spec.kernel_size, spec.padding, spec.stride);
+            unsigned long output_height = extent(shape.height, spec.kernel_size, spec.padding, spec.stride);
 
 
             AveragePooling2DConfig _connection_config{shape.channels, shape.width, shape.height,spec.kernel_size, spec.kernel_size, spec.padding, spec.padding, spec.stride, spec.stride};
-            LayerConfig config{0, spec.kernel_size*spec.kernel_size*shape.channels, output_width*output_height*shape.channels, spec.function, POOLING,_connection_config};
+            LayerConfig config{0, volume({shape.channels, spec.kernel_size, spec.kernel_size}),
+                               volume({shape.channels, output_width, output_height}), spec.function, POOLING,_connection_config};
             shape.width = output_width;
             shape.height = output_height;
 
             _configs.push_back(config);
-            handle(_configs, shape, args...);
         }
 
-        static void handle(std::vector<LayerConfig>& _configs, Shape& shape){
-
-                return;
+        static void handle(std::vector<LayerConfig>&, Shape&, std::monostate) {
+            throw std::invalid_argument("Empty layer specification");
         }
 
 
         public:
-            template<typename... Args>
-            static std::vector<LayerConfig> prepareData( unsigned long input_size , Shape shape, Args... args){
-                LayerConfig init{};
-                init.output_size = input_size;
-                std::vector<LayerConfig> configs;
-
-                configs.push_back(init);
-                handle(configs, shape,args...);
-
+            static std::vector<LayerConfig> prepareData(const ModelData& data) {
+                std::vector<LayerConfig> configs(1);
+                configs.back().output_size = data.input_size;
+                auto shape = data.shape;
+                for (const auto& layer : data.layers) {
+                    std::visit([&](const auto& spec) { handle(configs, shape, spec); }, layer);
+                }
                 configs.erase(configs.begin());
                 return configs;
             }
 
             template<typename... Args>
+            static std::vector<LayerConfig> prepareData( unsigned long input_size , Shape shape, Args... args){
+                return prepareData(ModelData{shape, {}, 1, input_size, {args...}});
+            }
+
+            template<typename... Args>
             static Network make(std::vector<double> _inputs, Shape shape, Args... args){
 
-                std::vector<LayerConfig> configs = prepareData(_inputs.size(), shape,args...);
+                if (_inputs.size() > ULONG_MAX)
+                    throw std::length_error("Network input is too large");
+                auto configs = prepareData(static_cast<unsigned long>(_inputs.size()), shape, args...);
 
-                return Network(configs, _inputs);
+                return Network(std::move(configs), std::move(_inputs));
             }
 
 

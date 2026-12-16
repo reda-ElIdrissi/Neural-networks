@@ -73,7 +73,10 @@ namespace NEURAL {
         MICROGRAD::Value padding_value;
         public:
             using Config = AveragePooling2DConfig;
-            ConnexionAveragePooling2D(Config config) : channels(config.channels), WIDTH(config.WIDTH), HEIGHT(config.HEIGHT), kernel_width(config.kernel_width), kernel_height(config.kernel_height) {}
+            ConnexionAveragePooling2D(Config config)
+                : padding_value(MICROGRAD::GraphManager::getCurrent().newNode(0.0)) {
+                setConfig(config);
+            }
             void operator()(const std::vector<MICROGRAD::Value>& inputs, std::vector<MICROGRAD::Value>& outputs, const std::vector<Neurone>& neurones) const;
             void setConfig(Config _config);
 

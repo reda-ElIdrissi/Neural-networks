@@ -132,6 +132,12 @@ if(NETWORKMANAGER_BUILD)
     target_link_libraries(networkmanager PUBLIC training)
     if(LOADER_BUILD)
         target_link_libraries(networkmanager PRIVATE loader)
+        target_sources(networkmanager PRIVATE networkmanager/src/persistence.cpp)
+        if(BUILD_TESTING)
+            add_executable(persistence_tests networkmanager/tests/persistence.cpp)
+            target_link_libraries(persistence_tests PRIVATE networkmanager loader)
+            add_test(NAME model_persistence COMMAND persistence_tests)
+        endif()
     endif()
     target_include_directories(networkmanager
         PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/networkmanager/include"

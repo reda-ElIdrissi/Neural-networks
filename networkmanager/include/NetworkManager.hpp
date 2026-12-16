@@ -1,45 +1,37 @@
 #pragma once
-#include "neural/include/network.hpp"
-#include "training/include/trainer.hpp"
 #include "neural/include/networkbuilder.hpp"
+#include "training/include/trainer.hpp"
 #include <string>
+#include <utility>
 #include <vector>
-#include "neural/include/layerconfig.hpp"
 
-
-namespace ML{
-    
-
-    class NetworkManager{
-
+namespace ML {
+    class NetworkManager {
         NEURAL::Network model;
         TRAINING::Trainer trainer;
-        std::string manifest_path;
-
-        std::vector<std::string> model_paths;
-
         NEURAL::ModelData data;
 
-
-        public:
+    public:
         template<typename... Args>
-        NetworkManager(NEURAL::Shape shape,
-                    std::vector<double> _inputs,
+        NetworkManager(std::string name, NEURAL::Shape shape, std::vector<double> inputs,
+                       TRAINING::OptimizerStrategy strategy, TRAINING::LossFunction loss,
+                       TRAINING::OptimizerConfig config, Args... args)
+            : model(NEURAL::NetworkBuilder::make(std::move(inputs), shape, args...)),
+              trainer(model, strategy, loss, config),
+              data{shape, std::move(name), 1, model.getInputSize(), {args...}} {}
 
-                    TRAINING::OptimizerStrategy _strat,
-                    TRAINING::LossFunction _loss,
-                    TRAINING::OptimizerConfig _config,
-                    Args... args) : model(NEURAL::NetworkBuilder::make(_inputs, shape, args...)), trainer(model, _strat, _loss, _config) {}
+        template<typename... Args>
+        NetworkManager(NEURAL::Shape shape, std::vector<double> inputs,
+                       TRAINING::OptimizerStrategy strategy, TRAINING::LossFunction loss,
+                       TRAINING::OptimizerConfig config, Args... args)
+            : NetworkManager("model", shape, std::move(inputs), strategy, loss, config, args...) {}
 
-        void train( std::vector<double>& inputs, std::vector<double> expected, unsigned long batch_size = 4, unsigned long epoch = 15 );
-
+        void train(std::vector<double>& inputs, std::vector<double> expected,
+                   unsigned long batch_size = 4, unsigned long epoch = 15);
         void exportModel();
         void importModel(unsigned long id);
         std::vector<std::string> viewModels();
         void importNewModel(std::string path);
-
         std::vector<double> predict(std::vector<double> inputs);
     };
-
-
 }

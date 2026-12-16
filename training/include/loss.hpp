@@ -27,7 +27,7 @@ namespace TRAINING{
         private:
 
             LossFunction loss;
-            const std::vector<MICROGRAD::Value> expected;
+            std::vector<MICROGRAD::Value> expected;
             MICROGRAD::Value output;
 
             std::vector<MICROGRAD::Value> buildExpected(const std::vector<double>& _expected, unsigned long size);
@@ -42,6 +42,10 @@ namespace TRAINING{
                                                 ) { }
 
             void setExpected(Iter debut_expected, Iter fin_expected);
+
+            void bind(const std::vector<MICROGRAD::Value>& outputs) {
+                *this = Loss(loss, outputs, {});
+            }
 
             void constructNewLoss();
 

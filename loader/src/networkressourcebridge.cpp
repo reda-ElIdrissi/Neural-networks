@@ -68,42 +68,29 @@ NetworkRessource NetworkRessourceBridge::translate(const NEURAL::ModelData& data
     res.input_size = data.input_size;
     res.layer_config.reserve(data.layers.size());
 
-    auto shape = data.shape;
-    // Dense layers read the preceding output size, including for the first layer.
-    std::vector<NEURAL::LayerConfig> configs(1);
-    configs.back().output_size = data.input_size;
-    for (const auto& layer : data.layers) {
-        std::visit([&](const auto& spec) {
-            using T = std::decay_t<decltype(spec)>;
-            if constexpr (std::is_same_v<T, std::monostate>) {
-                throw std::invalid_argument("Empty layer specification");
+    for (const auto& config : NEURAL::NetworkBuilder::prepareData(data)) {
+        LayerConfig layer{};
+        layer.layer_size = config.layer_size;
+        layer.input_size = config.input_size;
+        layer.output_size = config.output_size;
+        layer.function = encodeActivation(config.function);
+        std::visit([&](const auto& connection) {
+            using T = std::decay_t<decltype(connection)>;
+            if constexpr (std::is_same_v<T, NEURAL::DenseConfig>) {
+                layer.type = SerializedLayerType::DENSE;
             } else {
-                LayerConfig result{};
-                result.function = encodeActivation(spec.function);
-                if constexpr (std::is_same_v<T, NEURAL::DenseSpec>) {
-                    result.type = SerializedLayerType::DENSE;
-                } else {
-                    if (!spec.kernel_size || !spec.stride)
-                        throw std::invalid_argument("Kernel size and stride must be positive");
-                    unsigned long filters = 0;
-                    if constexpr (std::is_same_v<T, NEURAL::Conv2DSpec>) {
-                        result.type = SerializedLayerType::CONV2D;
-                        filters = spec.filters;
-                    } else {
-                        result.type = SerializedLayerType::AVERAGE_POOLING;
-                    }
-                    result.kernel_config = KernelConfig{
-                        filters, spec.kernel_size, spec.kernel_size, spec.padding, spec.padding,
-                        spec.stride, spec.stride};
-                }
-                NEURAL::NetworkBuilder::handle(configs, shape, spec);
-                const auto& config = configs.back();
-                result.layer_size = config.layer_size;
-                result.input_size = config.input_size;
-                result.output_size = config.output_size;
-                res.layer_config.push_back(result);
+                if constexpr (std::is_same_v<T, NEURAL::Conv2DConfig>)
+                    layer.type = SerializedLayerType::CONV2D;
+                else
+                    layer.type = SerializedLayerType::AVERAGE_POOLING;
+
+                layer.kernel_config = KernelConfig{
+                    config.layer_size, connection.kernel_width, connection.kernel_height,
+                    connection.padding_height, connection.padding_width,
+                    connection.stride_width, connection.stride_height};
             }
-        }, layer);
+        }, config.connection_config);
+        res.layer_config.push_back(layer);
     }
     return res;
 }

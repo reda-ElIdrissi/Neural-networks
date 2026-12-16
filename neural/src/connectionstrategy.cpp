@@ -57,37 +57,26 @@ namespace NEURAL{
         stride_height=_config.stride_height;
     }
 
-    void ConnexionAveragePooling2D::operator()(const std::vector<MICROGRAD::Value>& inputs, std::vector<MICROGRAD::Value>& outputs, const std::vector<Neurone>& neurones) const{
-
-
-
-            for(unsigned long j = 0; j <= HEIGHT-kernel_height+2*padding_height; j+=stride_height){
-
-                for(unsigned long i = 0; i <= WIDTH-kernel_width+2*padding_width; i+=stride_width){
-
-                    MICROGRAD::Value _input = inputs[(j - padding_height)*WIDTH + (i - padding_width)];
-
-                    for(unsigned long channel = 0; channel < channels; channel++){
-
-                        for(unsigned long u = 0; u < kernel_width; u++){
-                            for(unsigned long v =0; v < kernel_height; v++){
-                                if(u==0 && v==0 && channel ==0){continue;}
-                                if(j+v<padding_height || i+u<padding_width ||j+v>=padding_height + HEIGHT ||i+u>=padding_width+WIDTH){
-                                    _input = _input+padding_value;
-
-                                }else{
-                                    _input = _input + inputs[(j+v+channel*HEIGHT - padding_height)*WIDTH + (i+u - padding_width)];
-                                }
-                            }
+    void ConnexionAveragePooling2D::operator()(const std::vector<MICROGRAD::Value>& inputs,
+                                              std::vector<MICROGRAD::Value>& outputs,
+                                              const std::vector<Neurone>&) const {
+        const auto area = MICROGRAD::GraphManager::getCurrent().newNode(kernel_width * kernel_height);
+        for (unsigned long channel = 0; channel < channels; ++channel) {
+            for (unsigned long y = 0; y <= HEIGHT + 2 * padding_height - kernel_height; y += stride_height) {
+                for (unsigned long x = 0; x <= WIDTH + 2 * padding_width - kernel_width; x += stride_width) {
+                    auto sum = padding_value;
+                    for (unsigned long v = 0; v < kernel_height; ++v) {
+                        if (y + v < padding_height || y + v >= padding_height + HEIGHT) continue;
+                        const auto row = channel * HEIGHT + y + v - padding_height;
+                        for (unsigned long u = 0; u < kernel_width; ++u) {
+                            if (x + u < padding_width || x + u >= padding_width + WIDTH) continue;
+                            sum = sum + inputs[row * WIDTH + x + u - padding_width];
                         }
                     }
-                    MICROGRAD::Value coefficient = MICROGRAD::GraphManager::getCurrent().newNode(kernel_width*kernel_height*channels);
-                    _input = _input/coefficient;
-                    outputs.push_back(_input);
+                    outputs.push_back(sum / area);
                 }
             }
-
-
+        }
     }
 
     void ConnexionAveragePooling2D::setConfig(Config _config){

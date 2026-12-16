@@ -26,8 +26,7 @@ namespace NEURAL{
     }
 
     Layer LayerFactory::makePoolingLayer(LayerConfig config){
-        Layer l(config.input_size, config.layer_size, config.function, ConnectionDense{});
-        l.setConnectionConfig( config.connection_config);
-        return l;
+        const auto& pool = std::get<AveragePooling2DConfig>(config.connection_config);
+        return Layer(config.input_size, 0, config.function, ConnexionAveragePooling2D(pool));
     }
 }
