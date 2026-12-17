@@ -110,7 +110,12 @@ int main() {
               << "\nAccuracy: " << accuracy << "%\n\n";
 
     manager.exportModel();
-    std::cout << manager.viewModels() << "%\n\n";
+
+    std::vector<std::string> saved_models =  manager.viewModels();
+    for(auto& model_name : saved_models){
+        std::cout << model_name << "%\n\n";
+    }
+
 
     return 0;
 }

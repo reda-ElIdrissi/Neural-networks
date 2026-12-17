@@ -81,9 +81,6 @@ namespace MICROGRAD {
         unsigned long start_id = beg.id;
         unsigned long end_id = end.id;
 
-        unsigned long start_id = _val.id;
-        unsigned long end_id = value_nodes.size()-1;
-
         for(unsigned long i = start_id; i <= end_id; i++){
             ValueNode& current_node = value_nodes[i];
 
@@ -99,7 +96,7 @@ namespace MICROGRAD {
     void GraphManager::forward(const Value& _val){
         if(!value_nodes.size()) return;
 
-        unsigned long start_id = _val.id;
+        unsigned long start_id = _val.id + 1;
         unsigned long end_id = value_nodes.size()-1;
 
         for(unsigned long i = start_id; i <= end_id; i++){
@@ -112,7 +109,7 @@ namespace MICROGRAD {
         }
     }
 
-    void GraphManager::ForwardTo(const Value& _val){
+    void GraphManager::forwardTo(const Value& _val){
         if(!value_nodes.size()) return;
 
         unsigned long start_id = 0;

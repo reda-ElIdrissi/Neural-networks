@@ -2,12 +2,7 @@
 #include "micrograd/include/graphmanager.hpp"
 
 namespace NEURAL{
-    Network::Network(Network&& other){
-        layers = std::move(other.layers);
-        
-        inputs = std::move(other.inputs);
-        
-    }
+
     Network::Network(std::vector<LayerConfig> configs, std::vector<double> _inputs) {
 
         if(!configs.size())  throw std::invalid_argument("Unexpected network depth : 0!!!!!!!!!!!!!!!");
@@ -53,9 +48,9 @@ namespace NEURAL{
         return layers[layer_id].getOutputs();
     }
 
-    void Network::setLayerOutputs(std::vector<MICROGRAD::Value> values, unsigned long id){
+    void Network::setLayerOutputs(std::vector<MICROGRAD::Value> values, unsigned long layer_id){
 
-        if( values.size() != layers) throw std::invalid_argument(" Unexpected output size !!!!!");
+        if( values.size() != layers.size()) throw std::invalid_argument(" Unexpected output size !!!!!");
         if(layer_id>= layers.size()) throw std::invalid_argument("Unexpected Layer id !!!!!!!!");
 
         layers[layer_id].setOutputs(values);
