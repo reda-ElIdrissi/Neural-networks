@@ -44,6 +44,19 @@ namespace NEURAL {
             _configs.push_back(config);
         }
 
+        static void handle(std::vector<LayerConfig>& configs, Shape& shape, const ConvTransSpec& spec) {
+            if (volume(shape) != configs.back().output_size)
+                throw std::invalid_argument("Transposed convolution input shape mismatch");
+
+            ConvTranspose2DConfig connection{shape.channels, shape.width, shape.height, spec.filters,
+                spec.kernel_size, spec.kernel_size, spec.padding, spec.padding,
+                spec.stride, spec.stride, spec.output_padding};
+            const Shape output{spec.filters, connection.outputWidth(), connection.outputHeight()};
+            configs.push_back({spec.filters, volume({shape.channels, spec.kernel_size, spec.kernel_size}),
+                               volume(output), spec.function, CONV_TRANSPOSE2D, connection});
+            shape = output;
+        }
+
         static void handle(std::vector<LayerConfig>& _configs, Shape&, const DenseSpec& spec){
             if (spec.size == 0)
                 throw std::invalid_argument("Dense layer size must be positive");

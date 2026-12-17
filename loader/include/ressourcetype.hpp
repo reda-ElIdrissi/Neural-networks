@@ -14,7 +14,8 @@ namespace LOADER{
     enum class SerializedLayerType : std::uint8_t {
         DENSE = 1,
         CONV2D = 2,
-        AVERAGE_POOLING = 3
+        AVERAGE_POOLING = 3,
+        CONV_TRANSPOSE2D = 4
     };
 
     enum class SerializedActivationFunction : std::uint8_t {

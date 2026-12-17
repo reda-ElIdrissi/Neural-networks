@@ -1,4 +1,5 @@
 #include "NetworkManager.hpp"
+#include "AutoEncoder.hpp"
 #include "ressourcemanager.hpp"
 #include <filesystem>
 #include <fstream>
@@ -84,6 +85,42 @@ namespace {
         }
     }
 
+    void decoderRoundTrip() {
+        std::vector<double> input{0.5, -0.2, 0.1, 0.4};
+        ML::NetworkManager decoder("decoder", {1, 2, 2}, input, TRAINING::SGD{0.1},
+            TRAINING::MSE{}, TRAINING::SgdConfig{0.1},
+            NEURAL::ConvTransSpec{3, 1, 2, 2, NEURAL::tanhActivFunc{}, 1},
+            NEURAL::Conv2DSpec{1, 0, 1, 1, NEURAL::tanhActivFunc{}});
+        const auto result = decoder.predict(input);
+        check(result.size() == 16, "Expected a 4x4 decoder output");
+        decoder.exportModel();
+        const auto id = static_cast<unsigned long>(decoder.viewModels().size() - 1);
+        decoder.importModel(0);
+        decoder.importModel(id);
+        check(decoder.predict(input) == result, "Decoder changed after import");
+        const auto size = MICROGRAD::GraphManager::getCurrent().size();
+        decoder.importModel(id);
+        check(MICROGRAD::GraphManager::getCurrent().size() == size, "Decoder was rebuilt");
+    }
+
+    void autoEncoderRoundTrip() {
+        std::vector<double> input{0.5, -0.25};
+        ML::AutoEncoder model(0, input, {1, 2, 1},
+            NEURAL::DenseSpec{1, NEURAL::tanhActivFunc{}},
+            NEURAL::DenseSpec{2, NEURAL::tanhActivFunc{}});
+        model.train(input, 1, 1);
+        const auto prediction = model.predict(input);
+        const auto latent = model.encode().front().getData();
+        model.exportModel();
+        const auto id = static_cast<unsigned long>(model.viewModels().size() - 1);
+        model.train(input, 1, 1);
+        model.importModel(id);
+        check(model.encode(input).front().getData() == latent, "Latent vector changed on reload");
+        const auto decoded = model.decode();
+        for (std::size_t i = 0; i < prediction.size(); ++i)
+            check(decoded.at(i).getData() == prediction[i], "Reconstruction changed on reload");
+    }
+
     void weightNameCollisions() {
         LOADER::RessourceManager storage;
         fs::create_directories("data/models");
@@ -121,6 +158,8 @@ int main() {
     try {
         fs::current_path(work);
         roundTrip();
+        decoderRoundTrip();
+        autoEncoderRoundTrip();
         fs::create_directory("collisions");
         fs::current_path("collisions");
         weightNameCollisions();

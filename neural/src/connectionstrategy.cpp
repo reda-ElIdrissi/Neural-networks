@@ -1,4 +1,6 @@
 #include "connectionstrategy.hpp"
+#include <climits>
+#include <stdexcept>
 
 namespace NEURAL{
 
@@ -32,6 +34,74 @@ namespace NEURAL{
                             }
                         }}
                     outputs.push_back(neurone(_input));
+                }
+            }
+        }
+    }
+
+    namespace {
+        unsigned long transposedExtent(unsigned long size, unsigned long kernel,
+                                       unsigned long padding, unsigned long stride,
+                                       unsigned long outputPadding) {
+            if (!size || !kernel || !stride || outputPadding >= stride ||
+                outputPadding > ULONG_MAX - kernel ||
+                size - 1 > (ULONG_MAX - kernel - outputPadding) / stride)
+                throw std::invalid_argument("Invalid transposed convolution dimensions");
+
+            const auto extent = (size - 1) * stride + kernel + outputPadding;
+            if (padding > (extent - 1) / 2)
+                throw std::invalid_argument("Transposed convolution padding removes the entire output");
+            return extent - 2 * padding;
+        }
+    }
+
+    unsigned long ConvTranspose2DConfig::outputWidth() const {
+        return transposedExtent(WIDTH, kernel_width, padding_width, stride_width, output_padding);
+    }
+
+    unsigned long ConvTranspose2DConfig::outputHeight() const {
+        return transposedExtent(HEIGHT, kernel_height, padding_height, stride_height, output_padding);
+    }
+
+    void ConnectionConvTranspose2D::operator()(const std::vector<MICROGRAD::Value>& inputs,
+                                               std::vector<MICROGRAD::Value>& outputs,
+                                               const std::vector<Neurone>& neurones) const {
+        const auto& c = config;
+        const auto width = c.outputWidth();
+        const auto height = c.outputHeight();
+        if (!c.channels || !c.filters || neurones.size() != c.filters ||
+            c.WIDTH > ULONG_MAX / c.HEIGHT / c.channels ||
+            inputs.size() != c.channels * c.HEIGHT * c.WIDTH ||
+            c.kernel_width > ULONG_MAX / c.kernel_height / c.channels ||
+            width > ULONG_MAX / height / c.filters)
+            throw std::invalid_argument("Invalid transposed convolution input or filter dimensions");
+
+        for (const auto& filter : neurones) {
+            const auto& weights = filter.weights();
+            if (weights.size() != c.channels * c.kernel_width * c.kernel_height)
+                throw std::invalid_argument("Incorrect transposed convolution weight count");
+
+           
+            const auto base = outputs.size();
+            outputs.insert(outputs.end(), width * height, filter.bias());
+            for (unsigned long channel = 0; channel < c.channels; ++channel) {
+                for (unsigned long y = 0; y < c.HEIGHT; ++y) {
+                    for (unsigned long x = 0; x < c.WIDTH; ++x) {
+                        const auto input = inputs[(channel * c.HEIGHT + y) * c.WIDTH + x];
+                        
+                        for (unsigned long u = 0; u < c.kernel_width; ++u) {
+                            const auto col = x * c.stride_width + u;
+                            if (col < c.padding_width || col - c.padding_width >= width) continue;
+                            for (unsigned long v = 0; v < c.kernel_height; ++v) {
+                                const auto row = y * c.stride_height + v;
+                                if (row < c.padding_height || row - c.padding_height >= height) continue;
+                                const auto k = (channel * c.kernel_width + u) * c.kernel_height + v;
+                                auto& pixel = outputs[base + (row - c.padding_height) * width
+                                                    + (col - c.padding_width)];
+                                pixel = pixel + input * weights[k];
+                            }
+                        }
+                    }
                 }
             }
         }

@@ -9,7 +9,6 @@ namespace NEURAL{
     class Network{
 
         using Iter = std::vector<double>::const_iterator;
-        friend class AutoEncoder;
 
         private:
 
@@ -18,8 +17,6 @@ namespace NEURAL{
             std::vector<MICROGRAD::Value> inputs;
 
             LayerFactory factory;
-
-            void setLayerOutputs(std::vector<double> values, unsigned long id);
 
         public:
 
@@ -33,6 +30,7 @@ namespace NEURAL{
             const std::vector<MICROGRAD::Value>& getOutputs() const;
 
             const std::vector<MICROGRAD::Value>& getLayerOutputs(unsigned long layer_id);
+            void setLayerOutputs(std::vector<double> values, unsigned long id);
 
             std::vector<double> predict();
 

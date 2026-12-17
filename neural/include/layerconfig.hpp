@@ -5,7 +5,8 @@ namespace NEURAL{
         CONVOLUTION,
         DENSE,
         POOLING,
-        PLACEHOLDER
+        PLACEHOLDER,
+        CONV_TRANSPOSE2D
     };
 
     class tanhActivFunc{

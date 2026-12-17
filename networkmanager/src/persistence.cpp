@@ -21,6 +21,11 @@ namespace ML {
                 const auto& other = std::get<NEURAL::Conv2DSpec>(rhs);
                 return conv->filters == other.filters && sameKernel(*conv, other);
             }
+            if (const auto* conv = std::get_if<NEURAL::ConvTransSpec>(&lhs)) {
+                const auto& other = std::get<NEURAL::ConvTransSpec>(rhs);
+                return conv->filters == other.filters && conv->output_padding == other.output_padding &&
+                       sameKernel(*conv, other);
+            }
             if (const auto* pool = std::get_if<NEURAL::AvPool2DSpec>(&lhs))
                 return sameKernel(*pool, std::get<NEURAL::AvPool2DSpec>(rhs));
             return false;

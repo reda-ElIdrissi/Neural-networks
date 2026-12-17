@@ -36,6 +36,7 @@ NEURAL::ModelData NetworkRessourceBridge::translate(const NetworkRessource& res)
             continue;
         }
         if (layer.type != SerializedLayerType::CONV2D &&
+            layer.type != SerializedLayerType::CONV_TRANSPOSE2D &&
             layer.type != SerializedLayerType::AVERAGE_POOLING)
             throw std::invalid_argument("Unknown layer type");
         if (!layer.kernel_config)
@@ -52,6 +53,10 @@ NEURAL::ModelData NetworkRessourceBridge::translate(const NetworkRessource& res)
         if (layer.type == SerializedLayerType::CONV2D) {
             data.layers.emplace_back(NEURAL::Conv2DSpec{
                 kernel.kernel_width, kernel.padding_width, kernel.stride_width, kernel.filters, function});
+        } else if (layer.type == SerializedLayerType::CONV_TRANSPOSE2D) {
+            data.layers.emplace_back(NEURAL::ConvTransSpec{
+                kernel.kernel_width, kernel.padding_width, kernel.stride_width, kernel.filters,
+                function, layer.output_padding});
         } else {
             data.layers.emplace_back(NEURAL::AvPool2DSpec{
                 kernel.kernel_width, kernel.padding_width, kernel.stride_width, function});
@@ -81,7 +86,10 @@ NetworkRessource NetworkRessourceBridge::translate(const NEURAL::ModelData& data
             } else {
                 if constexpr (std::is_same_v<T, NEURAL::Conv2DConfig>)
                     layer.type = SerializedLayerType::CONV2D;
-                else
+                else if constexpr (std::is_same_v<T, NEURAL::ConvTranspose2DConfig>) {
+                    layer.type = SerializedLayerType::CONV_TRANSPOSE2D;
+                    layer.output_padding = connection.output_padding;
+                } else
                     layer.type = SerializedLayerType::AVERAGE_POOLING;
 
                 layer.kernel_config = KernelConfig{

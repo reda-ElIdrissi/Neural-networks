@@ -4,10 +4,15 @@
 #include <iterator>
 #include <stdexcept>
 #include <cstddef>
+#include <charconv>
+#include <cmath>
+#include <string>
 
 #include "networkmanager/include/NetworkManager.hpp"
+#include "networkmanager/include/AutoEncoder.hpp"
 #include "cifar10_loader.hpp"
 #include "neural/include/layerspecs.hpp"
+#include "mnist_loader.hpp"
 
 int cifar10CNN() {
     std::cerr << "Program started" << std::endl;
@@ -120,14 +125,124 @@ int cifar10CNN() {
     return 0;
 }
 
-int main(){
-    Dataset training_data = MNIST::load("data/mnist/train-images.idx3-ubyte",
-                                        "data/mnist/train-labels.idx1-ubyte",
-                                        10000
-                                        )
+namespace {
+    double reconstructionMSE(ML::NetworkManager& model, const std::vector<double>& pixels,
+                             std::size_t imageSize) {
+        if (pixels.empty() || pixels.size() % imageSize != 0)
+            throw std::runtime_error("Invalid test images");
+        double error = 0.0;
+        for (std::size_t start = 0; start < pixels.size(); start += imageSize) {
+            const auto first = pixels.begin() + start;
+            const auto output = model.predict(std::vector<double>(first, first + imageSize));
+            if (output.size() != imageSize)
+                throw std::runtime_error("Unexpected reconstruction size");
+            for (std::size_t i = 0; i < imageSize; ++i) {
+                const double difference = output[i] - pixels[start + i];
+                error += difference * difference;
+            }
+        }
+        if (!std::isfinite(error))
+            throw std::runtime_error("Non-finite reconstruction error");
+        return error / pixels.size();
+    }
+}
 
-    Dataset test_data = MNIST::load("data/mnist/t10k-images.idx3-ubyte",
-                                    "data\mnist\t10k-labels.idx1-ubyte",
-                                    10000
-                                    )
+int mnist_autoencoder(unsigned long samples = 60000, unsigned long epochs = 5) {
+    constexpr auto imageSize = MNIST::IMAGE_SIZE;
+    constexpr unsigned long batchSize = 16;
+    constexpr double lr = 0.05;
+    auto train = MNIST::load("data/mnist/train-images.idx3-ubyte",
+                             "data/mnist/train-labels.idx1-ubyte", samples);
+    if (train.size() == 0) throw std::runtime_error("Empty MNIST dataset");
+    const auto test = MNIST::load("data/mnist/t10k-images.idx3-ubyte",
+                                  "data/mnist/t10k-labels.idx1-ubyte", 100);
+
+    // 1x28x28 -> 4x14x14 -> 3x7x7 (147 latent values) -> 4x14x14 -> 1x28x28
+    ML::AutoEncoder model(1,
+        "mnist_autoencoder", NEURAL::Shape{1, 28, 28}, std::vector<double>(imageSize),
+        TRAINING::SGD{lr}, TRAINING::MSE{}, TRAINING::SgdConfig{lr},
+        NEURAL::Conv2DSpec{4, 1, 2, 4, NEURAL::tanhActivFunc{}},
+        NEURAL::Conv2DSpec{4, 1, 2, 3, NEURAL::tanhActivFunc{}},
+        NEURAL::ConvTransSpec{4, 1, 2, 4, NEURAL::tanhActivFunc{}},
+        NEURAL::ConvTransSpec{4, 1, 2, 1, NEURAL::tanhActivFunc{}}
+    );
+
+    std::cerr << "MNIST images: " << train.size() << "\nInitial test MSE: "
+              << reconstructionMSE(model, test.inputs, imageSize) << '\n';
+    // Trainer copies both arguments. Limit those copies to 10,000 images at a time.
+    constexpr std::size_t blockSize = 10000 * imageSize;
+    for (unsigned long epoch = 0; epoch < epochs; ++epoch) {
+        std::cerr << "MNIST epoch " << epoch + 1 << '/' << epochs << '\n';
+        for (std::size_t start = 0; start < train.inputs.size(); start += blockSize) {
+            const auto end = std::min(start + blockSize, train.inputs.size());
+            std::vector<double> images(train.inputs.begin() + start, train.inputs.begin() + end);
+            model.train(images, batchSize, 1);
+        }
+    }
+    std::cerr << "Final test MSE: " << reconstructionMSE(model, test.inputs, imageSize) << '\n';
+    model.exportModel();
+    std::cout << "Saved mnist_autoencoder in data/models/\n";
+    return 0;
+}
+
+int cifar10_autoencoder(unsigned long samples = 50000, unsigned long epochs = 5) {
+    constexpr std::size_t imageSize = 3 * 32 * 32;
+    constexpr unsigned long batchSize = 16;
+    constexpr double lr = 0.03;
+    const auto test = CIFAR10::load("data/cifar10/test_batch.bin", 100);
+
+    // 3x32x32 -> 8x16x16 -> 12x8x8 (768 latent values) -> 8x16x16 -> 3x32x32
+    ML::AutoEncoder model(1,
+        "cifar10_autoencoder", NEURAL::Shape{3, 32, 32}, std::vector<double>(imageSize),
+        TRAINING::SGD{lr}, TRAINING::MSE{}, TRAINING::SgdConfig{lr},
+        NEURAL::Conv2DSpec{4, 1, 2, 8, NEURAL::tanhActivFunc{}},
+        NEURAL::Conv2DSpec{4, 1, 2, 12, NEURAL::tanhActivFunc{}},
+        NEURAL::ConvTransSpec{4, 1, 2, 8, NEURAL::tanhActivFunc{}},
+        NEURAL::ConvTransSpec{4, 1, 2, 3, NEURAL::tanhActivFunc{}}
+    );
+
+    std::cerr << "Initial test MSE: " << reconstructionMSE(model, test.inputs, imageSize) << '\n';
+    for (unsigned long epoch = 0; epoch < epochs; ++epoch) {
+        std::size_t remaining = samples;
+        for (int file = 1; file <= 5 && remaining > 0; ++file) {
+            auto train = CIFAR10::load("data/cifar10/data_batch_" + std::to_string(file) + ".bin",
+                                       remaining);
+            if (train.size() == 0) throw std::runtime_error("Empty CIFAR-10 batch");
+            std::cerr << "CIFAR-10 epoch " << epoch + 1 << '/' << epochs
+                      << ", file " << file << ", images: " << train.size() << '\n';
+            model.train(train.inputs, batchSize, 1);
+            remaining -= train.size();
+        }
+    }
+    std::cerr << "Final test MSE: " << reconstructionMSE(model, test.inputs, imageSize) << '\n';
+    model.exportModel();
+    std::cout << "Saved cifar10_autoencoder in data/models/\n";
+    return 0;
+}
+
+int main(int argc, char** argv) {
+    try {
+        const std::string dataset = argc > 1 ? argv[1] : "";
+        if (argc > 4 || (dataset != "mnist" && dataset != "cifar10")) {
+            std::cerr << "Usage: networkmanager_app <mnist|cifar10> [images] [epochs]\n";
+            return 1;
+        }
+        const auto positiveNumber = [](const std::string& arg) {
+            unsigned long value = 0;
+            const auto end = arg.data() + arg.size();
+            const auto result = std::from_chars(arg.data(), end, value);
+            if (result.ec != std::errc{} || result.ptr != end || value == 0)
+                throw std::invalid_argument("Expected a positive integer: " + arg);
+            return value;
+        };
+        const auto limit = dataset == "mnist" ? 60000UL : 50000UL;
+        const auto samples = argc > 2 ? positiveNumber(argv[2]) : limit;
+        const auto epochs = argc > 3 ? positiveNumber(argv[3]) : 5UL;
+        if (samples > limit) throw std::invalid_argument("Too many images for this dataset");
+        return dataset == "mnist" ? mnist_autoencoder(samples, epochs)
+                                  : cifar10_autoencoder(samples, epochs);
+    } catch (const std::exception& error) {
+        std::cerr << error.what() << '\n';
+        return 1;
+    }
 }

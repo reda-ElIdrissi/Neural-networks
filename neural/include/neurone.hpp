@@ -15,6 +15,8 @@ namespace NEURAL{
 
             MICROGRAD::Value operator()(const std::vector<MICROGRAD::Value>& inputs) const;
 
+            const std::vector<MICROGRAD::Value>& weights() const { return poids; }
+            MICROGRAD::Value bias() const { return biais; }
             std::vector<MICROGRAD::Value> parameters();
 
     };

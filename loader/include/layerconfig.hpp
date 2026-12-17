@@ -27,6 +27,7 @@ namespace LOADER{
         unsigned long input_size;
         unsigned long output_size;
         std::optional<KernelConfig> kernel_config;
+        unsigned long output_padding = 0;
     };
 
 

@@ -11,7 +11,14 @@ namespace ML {
         TRAINING::Trainer trainer;
         NEURAL::ModelData data;
 
+    protected:
+        NEURAL::Network& network() { return model; }
+
     public:
+        virtual ~NetworkManager() = default;
+        NetworkManager(NetworkManager&&) = default;
+        NetworkManager& operator=(NetworkManager&&) = default;
+
         template<typename... Args>
         NetworkManager(std::string name, NEURAL::Shape shape, std::vector<double> inputs,
                        TRAINING::OptimizerStrategy strategy, TRAINING::LossFunction loss,

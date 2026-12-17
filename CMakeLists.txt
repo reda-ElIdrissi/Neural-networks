@@ -126,10 +126,17 @@ endif()
 # High-level interface: a model and its trainer in a single object.
 if(NETWORKMANAGER_BUILD)
     add_library(networkmanager STATIC
+        networkmanager/include/AutoEncoder.hpp
+        networkmanager/src/AutoEncoder.cpp
         networkmanager/src/NetworkManager.cpp
     )
     target_compile_features(networkmanager PUBLIC cxx_std_17)
     target_link_libraries(networkmanager PUBLIC training)
+    if(BUILD_TESTING)
+        add_executable(autoencoder_tests networkmanager/tests/autoencoder.cpp)
+        target_link_libraries(autoencoder_tests PRIVATE networkmanager)
+        add_test(NAME autoencoder_training COMMAND autoencoder_tests)
+    endif()
     if(LOADER_BUILD)
         target_link_libraries(networkmanager PRIVATE loader)
         target_sources(networkmanager PRIVATE networkmanager/src/persistence.cpp)

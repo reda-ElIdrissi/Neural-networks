@@ -7,6 +7,9 @@ namespace NEURAL{
         switch(config.type){
             case DENSE : return makeDenseLayer(config);
             case CONVOLUTION : return makeConvolutionLayer(config);
+            case CONV_TRANSPOSE2D:
+                return Layer(config.input_size, config.layer_size, config.function,
+                             ConnectionConvTranspose2D(std::get<ConvTranspose2DConfig>(config.connection_config)));
             case POOLING : return makePoolingLayer(config);
 
             default : throw std::invalid_argument("Invalid Layer Type!!!!!!!!!!!!!!!");

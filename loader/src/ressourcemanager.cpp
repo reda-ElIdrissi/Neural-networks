@@ -91,6 +91,8 @@ namespace {
                                   record.input_size, record.output_size, std::nullopt};
                 if (record.type != SerializedLayerType::DENSE)
                     layer.kernel_config = read<KernelConfig>(file);
+                if (record.type == SerializedLayerType::CONV_TRANSPOSE2D)
+                    layer.output_padding = read<unsigned long>(file);
                 res.layer_config.push_back(layer);
             }
             entries.push_back(std::move(res));
@@ -118,6 +120,8 @@ namespace {
                                         layer.input_size, layer.output_size, 0});
                 if (layer.type != SerializedLayerType::DENSE)
                     write(file, layer.kernel_config.value());
+                if (layer.type == SerializedLayerType::CONV_TRANSPOSE2D)
+                    write(file, layer.output_padding);
             }
         }
         file.close();

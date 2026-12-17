@@ -20,6 +20,15 @@ namespace NEURAL {
         Activation function;
     };
 
+    struct ConvTransSpec {
+        unsigned long kernel_size;
+        unsigned long padding = 0;
+        unsigned long stride = 1;
+        unsigned long filters;
+        Activation function;
+        unsigned long output_padding = 0;
+    };
+
     struct AvPool2DSpec{
         unsigned long kernel_size;
         unsigned long padding = 0;
@@ -36,7 +45,8 @@ namespace NEURAL {
         std::monostate,
         NEURAL::DenseSpec,
         NEURAL::Conv2DSpec,
-        NEURAL::AvPool2DSpec
+        NEURAL::AvPool2DSpec,
+        NEURAL::ConvTransSpec
     >;
 
     struct ModelData{

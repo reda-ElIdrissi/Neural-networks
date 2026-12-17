@@ -1,7 +1,5 @@
 add_library(neural STATIC
-    include/autoencoder.hpp
     include/layerspecs.hpp
-    src/autoencoder.cpp
     src/neurone.cpp
     src/connectionstrategy.cpp
     src/layer.cpp
@@ -20,7 +18,7 @@ if(BUILD_TESTING)
     target_link_libraries(neural_tests PRIVATE neural)
     set_target_properties(neural_tests PROPERTIES CXX_EXTENSIONS OFF)
 
-    foreach(test_name IN ITEMS neural_prediction neural_validation)
+    foreach(test_name IN ITEMS neural_prediction neural_validation neural_conv_transpose neural_decoder)
         add_test(NAME ${test_name} COMMAND neural_tests ${test_name})
     endforeach()
 endif()
