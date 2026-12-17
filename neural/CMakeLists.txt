@@ -1,5 +1,7 @@
 add_library(neural STATIC
+    include/autoencoder.hpp
     include/layerspecs.hpp
+    src/autoencoder.cpp
     src/neurone.cpp
     src/connectionstrategy.cpp
     src/layer.cpp
