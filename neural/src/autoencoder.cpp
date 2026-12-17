@@ -14,7 +14,7 @@ namespace NEURAL{
         return model.getOutputs();
     }
 
-    void AutoEncoder::setLatentSpace(std::vector<MICROGRAD::Value> values){
+    void AutoEncoder::setLatentSpace(std::vector<double> values){
 
         model.setLayerOutputs(values, latent_space_layer_id);
     }

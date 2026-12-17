@@ -19,7 +19,7 @@ namespace NEURAL{
 
             LayerFactory factory;
 
-            void setLayerOutputs(std::vector<MICROGRAD::Value> values, unsigned long id);
+            void setLayerOutputs(std::vector<double> values, unsigned long id);
 
         public:
 

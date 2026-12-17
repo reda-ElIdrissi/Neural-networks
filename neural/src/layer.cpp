@@ -57,7 +57,7 @@ namespace NEURAL {
 
     void Layer::setOutputs(std::vector<double> values){
         for (unsigned long i = 0; i < values.size(); i++){
-            outputs[i](values);
+            outputs[i](values[i]);
         }
 
     }

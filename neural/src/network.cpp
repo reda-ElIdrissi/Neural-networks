@@ -48,10 +48,10 @@ namespace NEURAL{
         return layers[layer_id].getOutputs();
     }
 
-    void Network::setLayerOutputs(std::vector<MICROGRAD::Value> values, unsigned long layer_id){
+    void Network::setLayerOutputs(std::vector<double> values, unsigned long layer_id){
 
-        if( values.size() != layers.size()) throw std::invalid_argument(" Unexpected output size !!!!!");
         if(layer_id>= layers.size()) throw std::invalid_argument("Unexpected Layer id !!!!!!!!");
+        if( values.size() != layers[layer_id].getOutputs().size()) throw std::invalid_argument(" Unexpected output size !!!!!");
 
         layers[layer_id].setOutputs(values);
     }

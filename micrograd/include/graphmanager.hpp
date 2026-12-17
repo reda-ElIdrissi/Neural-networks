@@ -64,7 +64,7 @@ namespace MICROGRAD {
 
             void forward(const Value& _val);
 
-            void ForwardTo(const Value& _val);
+            void forwardTo(const Value& _val);
 
             Value newNode(double _data);
 

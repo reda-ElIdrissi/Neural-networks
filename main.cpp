@@ -9,7 +9,7 @@
 #include "cifar10_loader.hpp"
 #include "neural/include/layerspecs.hpp"
 
-int main() {
+int cifar10CNN() {
     std::cerr << "Program started" << std::endl;
 
     constexpr std::size_t imageSize = 3 * 32 * 32;
@@ -118,4 +118,16 @@ int main() {
 
 
     return 0;
+}
+
+int main(){
+    Dataset training_data = MNIST::load("data/mnist/train-images.idx3-ubyte",
+                                        "data/mnist/train-labels.idx1-ubyte",
+                                        10000
+                                        )
+
+    Dataset test_data = MNIST::load("data/mnist/t10k-images.idx3-ubyte",
+                                    "data\mnist\t10k-labels.idx1-ubyte",
+                                    10000
+                                    )
 }
