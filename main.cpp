@@ -11,8 +11,10 @@
 #include "networkmanager/include/NetworkManager.hpp"
 #include "networkmanager/include/AutoEncoder.hpp"
 #include "cifar10_loader.hpp"
+#include "neural/include/layerconfig.hpp"
 #include "neural/include/layerspecs.hpp"
 #include "mnist_loader.hpp"
+#include "training/include/loss.hpp"
 
 int cifar10CNN() {
     std::cerr << "Program started" << std::endl;
@@ -150,21 +152,24 @@ namespace {
 int mnist_autoencoder(unsigned long samples = 60000, unsigned long epochs = 5) {
     constexpr auto imageSize = MNIST::IMAGE_SIZE;
     constexpr unsigned long batchSize = 16;
-    constexpr double lr = 0.05;
+    constexpr double lr = 0.04;
     auto train = MNIST::load("data/mnist/train-images.idx3-ubyte",
                              "data/mnist/train-labels.idx1-ubyte", samples);
     if (train.size() == 0) throw std::runtime_error("Empty MNIST dataset");
     const auto test = MNIST::load("data/mnist/t10k-images.idx3-ubyte",
                                   "data/mnist/t10k-labels.idx1-ubyte", 100);
 
-    // 1x28x28 -> 4x14x14 -> 3x7x7 (147 latent values) -> 4x14x14 -> 1x28x28
-    ML::AutoEncoder model(1,
+    // 1x28x28 -> 8x6x6 -> 12x3x3 -> 2x1x1 -> 12x3x3 -> 8x6x6 -> 1x28x28
+    constexpr unsigned long latentLayer = 2;  // Zero-based index of the third convolution.
+    ML::AutoEncoder model(latentLayer,
         "mnist_autoencoder", NEURAL::Shape{1, 28, 28}, std::vector<double>(imageSize),
         TRAINING::SGD{lr}, TRAINING::MSE{}, TRAINING::SgdConfig{lr},
-        NEURAL::Conv2DSpec{4, 1, 2, 4, NEURAL::tanhActivFunc{}},
-        NEURAL::Conv2DSpec{4, 1, 2, 3, NEURAL::tanhActivFunc{}},
-        NEURAL::ConvTransSpec{4, 1, 2, 4, NEURAL::tanhActivFunc{}},
-        NEURAL::ConvTransSpec{4, 1, 2, 1, NEURAL::tanhActivFunc{}}
+        NEURAL::Conv2DSpec{8, 0, 4, 8, NEURAL::GeLUActivFunc{}},
+        NEURAL::Conv2DSpec{4, 1, 2, 12, NEURAL::tanhActivFunc{}},
+        NEURAL::Conv2DSpec{3, 0, 1, 2, NEURAL::tanhActivFunc{}},
+        NEURAL::ConvTransSpec{3, 0, 1, 12, NEURAL::GeLUActivFunc{}},
+        NEURAL::ConvTransSpec{4, 1, 2, 8, NEURAL::tanhActivFunc{}},
+        NEURAL::ConvTransSpec{8, 0, 4, 1, NEURAL::tanhActivFunc{}}
     );
 
     std::cerr << "MNIST images: " << train.size() << "\nInitial test MSE: "
@@ -192,13 +197,14 @@ int cifar10_autoencoder(unsigned long samples = 50000, unsigned long epochs = 5)
     const auto test = CIFAR10::load("data/cifar10/test_batch.bin", 100);
 
     // 3x32x32 -> 8x16x16 -> 12x8x8 (768 latent values) -> 8x16x16 -> 3x32x32
-    ML::AutoEncoder model(1,
-        "cifar10_autoencoder", NEURAL::Shape{3, 32, 32}, std::vector<double>(imageSize),
+    ML::AutoEncoder model(2,
+        "cifar10_autoencoder_2", NEURAL::Shape{3, 32, 32}, std::vector<double>(imageSize),
         TRAINING::SGD{lr}, TRAINING::MSE{}, TRAINING::SgdConfig{lr},
-        NEURAL::Conv2DSpec{4, 1, 2, 8, NEURAL::tanhActivFunc{}},
-        NEURAL::Conv2DSpec{4, 1, 2, 12, NEURAL::tanhActivFunc{}},
-        NEURAL::ConvTransSpec{4, 1, 2, 8, NEURAL::tanhActivFunc{}},
-        NEURAL::ConvTransSpec{4, 1, 2, 3, NEURAL::tanhActivFunc{}}
+        NEURAL::Conv2DSpec{8, 0, 4, 8, NEURAL::GeLUActivFunc{}},
+        NEURAL::Conv2DSpec{4, 1, 2, 12, NEURAL::SoftMaxActivFunc{}},
+        NEURAL::Conv2DSpec{4, 2, 2, 2, NEURAL::tanhActivFunc{}},
+        NEURAL::ConvTransSpec{4, 1, 2, 8, NEURAL::GeLUActivFunc{}},
+        NEURAL::ConvTransSpec{8, 0, 4, 3, NEURAL::tanhActivFunc{}}
     );
 
     std::cerr << "Initial test MSE: " << reconstructionMSE(model, test.inputs, imageSize) << '\n';

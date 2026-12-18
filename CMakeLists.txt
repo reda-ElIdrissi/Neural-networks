@@ -12,6 +12,8 @@ option(LOADER_BUILD "Build the model resource loader" ${NEURAL_BUILD})
 option(TRAINING_BUILD "Build the training library" ${NEURAL_BUILD})
 option(NETWORKMANAGER_BUILD "Build the NetworkManager library" ${TRAINING_BUILD})
 option(NETWORKMANAGER_BUILD_APP "Build the application from the root main.cpp" OFF)
+option(BUILD_PYTHON_BINDINGS "Build the AutoEncoder Python module with pybind11" OFF)
+option(PYBIND11_AUTO_INSTALL "Install missing pybind11 into the build directory with pip" ON)
 option(MICROGRAD_BUILD_EXAMPLE "Build the standalone MicroGrad demonstration" OFF)
 option(BUILD_TESTING "Build and register the existing tests" OFF)
 
@@ -36,10 +38,55 @@ if(NETWORKMANAGER_BUILD AND NOT TRAINING_BUILD)
     )
 endif()
 
-if(NETWORKMANAGER_BUILD_APP AND NOT NETWORKMANAGER_BUILD)
+if(NETWORKMANAGER_BUILD_APP AND (NOT NETWORKMANAGER_BUILD OR NOT LOADER_BUILD))
     message(FATAL_ERROR
-        "NETWORKMANAGER_BUILD_APP=ON requires NETWORKMANAGER_BUILD=ON."
+        "NETWORKMANAGER_BUILD_APP=ON requires NETWORKMANAGER_BUILD=ON and LOADER_BUILD=ON."
     )
+endif()
+
+if(BUILD_PYTHON_BINDINGS)
+    if(NOT NETWORKMANAGER_BUILD OR NOT LOADER_BUILD)
+        message(FATAL_ERROR "Python bindings require NETWORKMANAGER_BUILD and LOADER_BUILD")
+    endif()
+    set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+    find_package(Python 3 COMPONENTS Interpreter Development.Module REQUIRED)
+    # Reuse an explicit pybind11_DIR, a local wheel, or the selected Python environment.
+    set(pybind11_deps "${CMAKE_CURRENT_BINARY_DIR}/_deps/python")
+    set(pybind11_config_dir "${pybind11_deps}/pybind11/share/cmake/pybind11")
+    find_package(pybind11 CONFIG QUIET HINTS
+        "${pybind11_config_dir}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/build/python-deps/pybind11/share/cmake/pybind11"
+    )
+    if(NOT pybind11_FOUND)
+        execute_process(
+            COMMAND "${Python_EXECUTABLE}" -m pybind11 --cmakedir
+            OUTPUT_VARIABLE pybind11_cmake_dir
+            OUTPUT_STRIP_TRAILING_WHITESPACE
+            ERROR_QUIET
+        )
+        if(pybind11_cmake_dir)
+            find_package(pybind11 CONFIG QUIET HINTS "${pybind11_cmake_dir}")
+        endif()
+    endif()
+    if(NOT pybind11_FOUND AND PYBIND11_AUTO_INSTALL)
+        message(STATUS "Installing pybind11 3.1.0 in ${pybind11_deps} with ${Python_EXECUTABLE}")
+        execute_process(
+            COMMAND "${Python_EXECUTABLE}" -m pip install --disable-pip-version-check
+                    --no-input --only-binary=:all: --no-deps
+                    --target "${pybind11_deps}" "pybind11==3.1.0"
+            RESULT_VARIABLE pybind11_install_result
+        )
+        if(pybind11_install_result EQUAL 0)
+            find_package(pybind11 CONFIG QUIET PATHS "${pybind11_config_dir}" NO_DEFAULT_PATH)
+        endif()
+    endif()
+    if(NOT pybind11_FOUND)
+        message(FATAL_ERROR
+            "pybind11 was not found for ${Python_EXECUTABLE}. Check pip's output above, "
+            "or set -Dpybind11_DIR to the directory containing pybind11Config.cmake. "
+            "See bindings/README.md for offline installation."
+        )
+    endif()
 endif()
 
 include(CTest)
@@ -153,6 +200,16 @@ if(NETWORKMANAGER_BUILD)
 endif()
 
 
+if(BUILD_PYTHON_BINDINGS)
+    pybind11_add_module(AutoEncoder bindings/python_bindings.cpp)
+    target_link_libraries(AutoEncoder PRIVATE networkmanager)
+    if(BUILD_TESTING)
+        add_test(NAME python_import COMMAND Python::Interpreter -c
+            "import sys; sys.path.insert(0, sys.argv[1]); from AutoEncoder import AutoEncoder"
+            "$<TARGET_FILE_DIR:AutoEncoder>")
+    endif()
+endif()
+
 # Optional user application (for example, the MNIST experiment).
 # main.cpp belongs to the application, not to any of the static libraries.
 if(NETWORKMANAGER_BUILD_APP)
@@ -163,4 +220,12 @@ if(NETWORKMANAGER_BUILD_APP)
     endif()
     add_executable(networkmanager_app main.cpp)
     target_link_libraries(networkmanager_app PRIVATE networkmanager)
+    set_target_properties(networkmanager_app PROPERTIES
+        VS_DEBUGGER_WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
+    )
+    if(BUILD_TESTING AND BUILD_PYTHON_BINDINGS)
+        add_test(NAME python_autoencoder COMMAND Python::Interpreter
+            "${CMAKE_CURRENT_SOURCE_DIR}/bindings/test_autoencoder.py"
+            "$<TARGET_FILE_DIR:AutoEncoder>" "$<TARGET_FILE:networkmanager_app>")
+    endif()
 endif()

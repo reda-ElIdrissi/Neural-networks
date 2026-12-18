@@ -17,6 +17,8 @@ namespace {
     const fs::path directory = "data/models";
     const fs::path manifest = directory / "manifest.ai";
     constexpr unsigned long signature = 6767;
+    // Only this exact tag in the reserved field marks the last encoder layer.
+    constexpr std::uintptr_t latentTag = 0x4C41544Eu;
     std::mutex storageMutex;
 
     // Preserve the original manifest layout, including the former pointer slot.
@@ -87,6 +89,11 @@ namespace {
             const auto layers = read<unsigned long>(file);
             for (unsigned long j = 0; j < layers; ++j) {
                 const auto record = read<LayerRecord>(file);
+                if (record.reserved == latentTag) {
+                    if (res.latent_layer || j + 1 == layers)
+                        throw std::runtime_error("Invalid latent layer in manifest");
+                    res.latent_layer = j;
+                }
                 LayerConfig layer{record.type, record.function, record.layer_size,
                                   record.input_size, record.output_size, std::nullopt};
                 if (record.type != SerializedLayerType::DENSE)
@@ -115,9 +122,11 @@ namespace {
             write(file, res.input_size);
             write(file, res.shape);
             write(file, checkedSize(res.layer_config.size()));
-            for (const auto& layer : res.layer_config) {
+            for (std::size_t i = 0; i < res.layer_config.size(); ++i) {
+                const auto& layer = res.layer_config[i];
                 write(file, LayerRecord{layer.type, layer.function, layer.layer_size,
-                                        layer.input_size, layer.output_size, 0});
+                                        layer.input_size, layer.output_size,
+                                        res.latent_layer == i ? latentTag : 0});
                 if (layer.type != SerializedLayerType::DENSE)
                     write(file, layer.kernel_config.value());
                 if (layer.type == SerializedLayerType::CONV_TRANSPOSE2D)
@@ -187,6 +196,9 @@ namespace {
 }
 
 void RessourceManager::save(NetworkRessource res) {
+    if (res.latent_layer && (res.layer_config.size() < 2 ||
+                             *res.latent_layer >= res.layer_config.size() - 1))
+        throw std::invalid_argument("Invalid latent layer");
     if (parameterCount(res) != res.parameters.size())
         throw std::invalid_argument("Parameter count does not match the model");
 

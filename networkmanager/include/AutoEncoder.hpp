@@ -4,18 +4,26 @@
 
 namespace ML {
     class AutoEncoder : public NetworkManager {
-        unsigned long latentLayer;
+        static void selectLatentLayer(Snapshot& snapshot);
+        void prepareImport(Snapshot& snapshot) const override { selectLatentLayer(snapshot); }
+        static Snapshot loadAutoEncoder(unsigned long id, std::optional<unsigned long> layer);
 
     public:
+        AutoEncoder(unsigned long id, TRAINING::OptimizerStrategy optimizer,
+                    TRAINING::LossFunction loss, TRAINING::OptimizerConfig config,
+                    std::optional<unsigned long> latentLayer = std::nullopt);
+
+        unsigned long getLatentLayer() const { return latentLayer.value(); }
+
         // Zero-based index of the last encoder layer.
         template<typename... Layers>
         AutoEncoder(unsigned long latentLayer, std::string name, NEURAL::Shape shape,
                     std::vector<double> inputs, TRAINING::OptimizerStrategy optimizer,
                     TRAINING::LossFunction loss, TRAINING::OptimizerConfig config, Layers... layers)
-            : NetworkManager(std::move(name), shape, std::move(inputs), optimizer, loss, config, layers...),
-              latentLayer(latentLayer) {
+            : NetworkManager(std::move(name), shape, std::move(inputs), optimizer, loss, config, layers...) {
             if (latentLayer >= network().getDepth() - 1)
                 throw std::invalid_argument("The latent layer must be followed by a decoder");
+            this->latentLayer = latentLayer;
         }
 
         template<typename... Layers>

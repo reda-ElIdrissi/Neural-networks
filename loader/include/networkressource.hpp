@@ -2,6 +2,7 @@
 #include "layerconfig.hpp"
 #include "neural/include/networkbuilder.hpp"
 #include <filesystem>
+#include <optional>
 #include <string>
 #include <vector>
 namespace LOADER{
@@ -20,6 +21,7 @@ namespace LOADER{
         std::vector<LayerConfig> layer_config;
 
         std::vector<double> parameters;
+        std::optional<unsigned long> latent_layer;
 
 
     };

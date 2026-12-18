@@ -48,21 +48,22 @@ Les classes du moteur appartiennent à `MICROGRAD`, celles du réseau à `NEURAL
 
 Toutes les commandes suivantes sont à exécuter depuis la racine du dépôt. Utiliser de préférence un nouveau répertoire de build lors du passage à cette organisation.
 
-### Projet complet
+### Bibliothèques C++
 
 ```sh
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DNEURAL_BUILD=ON -DTRAINING_BUILD=ON -DNETWORKMANAGER_BUILD=ON
 cmake --build build --config Release
 ```
 
-La configuration complète construit quatre bibliothèques statiques.
+La configuration par défaut construit cinq bibliothèques statiques. Pour compiler aussi l'application et le module Python `AutoEncoder`, suivre le [guide des bindings](bindings/README.md).
 
 | Cible | Sources | Dépendance publique |
 | --- | --- | --- |
 | `micrograd` | `micrograd/src/value.cpp`, `graphmanager.cpp`, `normal.cpp` | Bibliothèque standard C++. |
-| `neural` | `neural/src/neurone.cpp`, `layer.cpp`, `network.cpp` | `micrograd`. |
+| `neural` | `neural/src/neurone.cpp`, `connectionstrategy.cpp`, `layer.cpp`, `layerfactory.cpp`, `network.cpp` | `micrograd`. |
+| `loader` | `loader/src/networkressourcebridge.cpp`, `ressourcemanager.cpp` | `neural`. |
 | `training` | `training/src/loss.cpp`, `optimizer.cpp`, `trainer.cpp` | `neural`, puis `micrograd` par transitivité. |
-| `networkmanager` | `networkmanager/src/NetworkManager.cpp` | `training`, qui transmet ses dépendances au réseau et au moteur. |
+| `networkmanager` | `networkmanager/src/NetworkManager.cpp`, `AutoEncoder.cpp`, `persistence.cpp` si `LOADER_BUILD=ON` | `training`. La persistance utilise aussi `loader` en privé. |
 
 `main.cpp` et les fichiers de tests ne font pas partie de ces bibliothèques.
 
@@ -92,9 +93,11 @@ cmake --build build-training --config Release
 | Option | Valeur initiale | Effet |
 | --- | --- | --- |
 | `NEURAL_BUILD` | `ON` | Construit la bibliothèque `neural`. |
+| `LOADER_BUILD` | Valeur initiale de `NEURAL_BUILD` | Active la sauvegarde et le chargement des modèles. |
 | `TRAINING_BUILD` | Valeur de `NEURAL_BUILD` lors de la première configuration | Construit `training`. Nécessite `NEURAL_BUILD=ON`. |
 | `NETWORKMANAGER_BUILD` | Valeur de `TRAINING_BUILD` lors de la première configuration | Construit `networkmanager`. Nécessite `TRAINING_BUILD=ON`. |
-| `NETWORKMANAGER_BUILD_APP` | `OFF` | Construit `networkmanager_app` à partir du `main.cpp` de la racine, s'il est fourni. Nécessite `NETWORKMANAGER_BUILD=ON`. |
+| `NETWORKMANAGER_BUILD_APP` | `OFF` | Construit `networkmanager_app`. Nécessite `NETWORKMANAGER_BUILD=ON` et `LOADER_BUILD=ON`. |
+| `BUILD_PYTHON_BINDINGS` | `OFF` | Construit le module `AutoEncoder`. Nécessite les mêmes bibliothèques que l'application, Python 3 avec ses fichiers de développement et pybind11. |
 | `BUILD_TESTING` | `OFF` | Construit et enregistre les tests existants des modules activés. |
 | `MICROGRAD_BUILD_EXAMPLE` | `OFF` | Construit la démonstration `micrograd_demo`. |
 
@@ -118,19 +121,19 @@ Adapter le chemin au dépôt. CMake transmet à l'application les chemins d'incl
 
 Pour une application de prédiction seulement, lier `neural`. Pour utiliser uniquement le moteur scalaire, lier `micrograd`. Les headers du moteur sont alors accessibles avec `value.hpp` et `graphmanager.hpp`.
 
-### Compiler un programme local (par exemple un essai MNIST)
+### Compiler l'application MNIST et CIFAR-10
 
-Placer son propre `main.cpp` à la racine. Si ce programme utilise le chargeur externe `mnist_loader.hpp`, placer également ce header à la racine. `main.cpp` est obligatoire seulement lorsque l'option de compilation de l'application est activée ; le chargeur est nécessaire uniquement si le programme l'inclut.
+Le dépôt fournit `main.cpp`, `mnist_loader.hpp` et `cifar10_loader.hpp`. L'application accepte `mnist` ou `cifar10`, puis le nombre d'images et le nombre d'époques en option.
 
 ```sh
 cmake -S . -B build-app -DCMAKE_BUILD_TYPE=Release -DNEURAL_BUILD=ON -DTRAINING_BUILD=ON -DNETWORKMANAGER_BUILD=ON -DNETWORKMANAGER_BUILD_APP=ON
 cmake --build build-app --config Release --target networkmanager_app
 ```
 
-Exécuter depuis la racine du projet pour que les chemins relatifs `data/mnist/...` restent valides :
+Depuis la racine du projet, ces commandes entraînent un autoencodeur sur 160 images pendant une époque et l'enregistrent dans `data/models/`.
 
-- Linux/WSL, générateur mono-configuration : `./build-app/networkmanager_app`.
-- Windows, générateur Visual Studio : `.\build-app\Release\networkmanager_app.exe`.
+- Sous Linux ou WSL avec un générateur mono-configuration, lancer `./build-app/networkmanager_app mnist 160 1`.
+- Sous Windows avec Visual Studio, lancer `.\build-app\Release\networkmanager_app.exe mnist 160 1`.
 
 Pour d'autres générateurs, l'emplacement de l'exécutable peut différer. La bibliothèque `networkmanager` ne charge pas les fichiers MNIST elle-même.
 

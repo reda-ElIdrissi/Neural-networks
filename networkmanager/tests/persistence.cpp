@@ -36,6 +36,14 @@ namespace {
         check(first.parameters == storage.load(0).parameters, "Overwrote the first snapshot");
         check(first.parameters != second.parameters && original != trained, "Updates missing");
         check(source.viewModels() == std::vector<std::string>{"dense", "dense"}, "Wrong model list");
+        ML::NetworkManager frozen(1, TRAINING::SGD{0.1}, TRAINING::MSE{}, TRAINING::SgdConfig{0.0});
+        check(frozen.predict(input) == trained, "Constructor did not load the saved network");
+        frozen.train(input, {trained[0] + 1.0}, 1, 1);
+        check(frozen.predict(input) == trained, "Constructor ignored the optimizer configuration");
+        try {
+            ML::NetworkManager missing(99, TRAINING::SGD{0.1}, TRAINING::MSE{}, TRAINING::SgdConfig{0.1});
+            throw std::logic_error("Missing model accepted");
+        } catch (const std::out_of_range&) {}
 
         std::vector<double> image(16, 0.5);
         ML::NetworkManager target("conv", {1, 4, 4}, image, TRAINING::SGD{0.1},
@@ -119,6 +127,37 @@ namespace {
         const auto decoded = model.decode();
         for (std::size_t i = 0; i < prediction.size(); ++i)
             check(decoded.at(i).getData() == prediction[i], "Reconstruction changed on reload");
+        ML::AutoEncoder restored(id, TRAINING::SGD{0.1}, TRAINING::MSE{}, TRAINING::SgdConfig{0.1});
+        check(restored.encode(input).front().getData() == latent, "Latent vector lost on construction");
+        check(restored.predict(input) == prediction, "Constructor did not restore decoder weights");
+        restored.train(input, 1, 1);
+        check(restored.predict(input) != prediction, "Imported autoencoder did not resume training");
+    }
+
+    void latentLayerRoundTrip() {
+        const auto activation = NEURAL::tanhActivFunc{};
+        std::vector<double> input{0.5, -0.25};
+        ML::AutoEncoder original(0, input, {1, 2, 1},
+            NEURAL::DenseSpec{3, activation}, NEURAL::DenseSpec{1, activation},
+            NEURAL::DenseSpec{2, activation});
+        original.exportModel();
+        const auto id = static_cast<unsigned long>(original.viewModels().size() - 1);
+        ML::AutoEncoder loaded(id, TRAINING::SGD{0.1}, TRAINING::MSE{}, TRAINING::SgdConfig{0.1});
+        check(loaded.encode(input).size() == 3, "Saved latent layer ignored");
+        LOADER::RessourceManager storage;
+        auto legacy = storage.load(id);
+        legacy.latent_layer.reset();
+        storage.save(legacy);
+        loaded.importModel(id + 1);
+        check(loaded.encode(input).size() == 1, "Missing legacy bottleneck");
+        ML::AutoEncoder manual(id + 1, TRAINING::SGD{0.1}, TRAINING::MSE{}, TRAINING::SgdConfig{0.1}, 0);
+        check(manual.encode(input).size() == 3, "Explicit latent layer ignored");
+        try {
+            loaded.importModel(0);
+            throw std::logic_error("Imported a non-reconstruction model");
+        } catch (const std::invalid_argument&) {
+            check(loaded.encode(input).size() == 1, "Failed import changed the latent layer");
+        }
     }
 
     void weightNameCollisions() {
@@ -160,6 +199,7 @@ int main() {
         roundTrip();
         decoderRoundTrip();
         autoEncoderRoundTrip();
+        latentLayerRoundTrip();
         fs::create_directory("collisions");
         fs::current_path("collisions");
         weightNameCollisions();
