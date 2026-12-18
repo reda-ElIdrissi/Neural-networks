@@ -116,6 +116,16 @@ namespace NEURAL {
                 return Network(std::move(configs), std::move(_inputs));
             }
 
+            template<typename... Args>
+            static Network make(std::vector<MICROGRAD::Value> _inputs, Shape shape, Args... args){
+
+                if (_inputs.size() > ULONG_MAX)
+                    throw std::length_error("Network input is too large");
+                auto configs = prepareData(static_cast<unsigned long>(_inputs.size()), shape, args...);
+
+                return Network(std::move(configs), std::move(_inputs));
+            }
+
 
 
     };

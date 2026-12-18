@@ -7,6 +7,16 @@
 namespace TRAINING{
 
     using Iter = std::vector<double>::const_iterator;
+    using ValIter = std::vector<MICROGRAD::Value>::const_iterator;
+
+    struct TrainingSnapchot{
+        Iter expected_begin;
+        Iter expected_end;
+
+        ValIter expected_value_begin;
+        ValIter expected_value_end;
+       unsigned long EXPECTED_SAMPLE_SIZE;
+    };
 
     class Trainer{
         private:
@@ -29,7 +39,15 @@ namespace TRAINING{
             Trainer(NEURAL::Network& network, OptimizerStrategy _strat, LossFunction _loss, OptimizerConfig _config)
                 : optimizer(_strat, _config), loss(_loss, network.getOutputs(), {}) {}
             void bind(const NEURAL::Network& network) { loss.bind(network.getOutputs()); }
-            void train(NEURAL::Network& network, std::vector<double> inputs, std::vector<double> expected, unsigned long batch_size = 4, unsigned long epoch = 10 );
 
+            void setExpected(Iter debut_expected, Iter fin_expected);
+            void optimize(NEURAL::Network& network, double norm_coeff = 1);
+
+            void train(NEURAL::Network& network, std::vector<double> inputs, std::vector<double> expected, unsigned long batch_size = 4, unsigned long epoch = 10 );
+            void train(NEURAL::Network& network, std::vector<double> inputs, std::vector<double> expected, unsigned long batch_size, unsigned long epoch, MICROGRAD::Value _target, std::vector<TrainingSnapshot> snapshots );
+
+            TrainingSnapchot getTrainingSnapchot() ;
+
+            MICROGRAD::Value getLossOutput(){return loss.getOutput();}
     };
 }

@@ -3,6 +3,32 @@
 
 namespace NEURAL{
 
+    Network::Network(std::vector<LayerConfig> configs, std::vector<MICROGRAD::Value>& _inputs) {
+
+        if(!configs.size())  throw std::invalid_argument("Unexpected network depth : 0!!!!!!!!!!!!!!!");
+
+        if(!_inputs.size()) throw std::invalid_argument("Unexpected network input size : 0!!!!!!!!!!!!!!!");
+
+
+
+
+        inputs = _inputs;
+
+
+
+        layers.push_back( factory.makeLayer(configs[0]));
+        layers.back().connect(inputs);
+
+        for(unsigned long i = 1; i < configs.size(); i++){
+            if (configs[i].type != POOLING && configs[i].layer_size == 0)
+                throw std::invalid_argument("Unexpected network width of zero");
+
+            layers.push_back( factory.makeLayer(configs[i]));
+            layers.back().connect(layers[i-1].getOutputs());
+
+        }
+    }
+
     Network::Network(std::vector<LayerConfig> configs, std::vector<double> _inputs) {
 
         if(!configs.size())  throw std::invalid_argument("Unexpected network depth : 0!!!!!!!!!!!!!!!");

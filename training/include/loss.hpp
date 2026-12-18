@@ -5,6 +5,11 @@
 #include <vector>
 namespace TRAINING{
     using Iter = std::vector<double>::const_iterator;
+    using ValIter = std::vector<MICROGRAD::Value>::const_iterator;
+    struct ExpectedRef{
+        ValIter expected_value_begin;
+        ValIter expected_value_end;
+    };
     class MSE{
         public:
             MICROGRAD::Value operator()(
@@ -48,6 +53,10 @@ namespace TRAINING{
             }
 
             void constructNewLoss();
+
+            ExpectedRef getExpectedRef(){
+                return ExpectedRef{expected.begin(), expected.end()};
+            }
 
             MICROGRAD::Value getOutput();
 

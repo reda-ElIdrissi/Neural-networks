@@ -15,6 +15,8 @@ namespace ML {
 
         unsigned long getLatentLayer() const { return latentLayer.value(); }
 
+        std::vector<MICROGRAD::Value> getLatentLayerOutput(){return model.getLayerOutput(getLatentLayer());}
+
         // Zero-based index of the last encoder layer.
         template<typename... Layers>
         AutoEncoder(unsigned long latentLayer, std::string name, NEURAL::Shape shape,
