@@ -1,6 +1,11 @@
 #pragma once
 
 #include "NetworkManager.hpp"
+#include <optional>
+#include <stdexcept>
+#include <string>
+#include <utility>
+#include <vector>
 
 namespace ML {
     class AutoEncoder : public NetworkManager {
@@ -15,7 +20,7 @@ namespace ML {
 
         unsigned long getLatentLayer() const { return latentLayer.value(); }
 
-        std::vector<MICROGRAD::Value> getLatentLayerOutput(){return model.getLayerOutput(getLatentLayer());}
+        std::vector<MICROGRAD::Value> getLatentLayerOutput(){return network().getLayerOutputs(getLatentLayer());}
 
         // Zero-based index of the last encoder layer.
         template<typename... Layers>

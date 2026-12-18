@@ -54,11 +54,11 @@ namespace TRAINING{
 
             void constructNewLoss();
 
-            ExpectedRef getExpectedRef(){
+            ExpectedRef getExpectedRef() const {
                 return ExpectedRef{expected.begin(), expected.end()};
             }
 
-            MICROGRAD::Value getOutput();
+            MICROGRAD::Value getOutput() const;
 
 
 

@@ -174,7 +174,9 @@ endif()
 if(NETWORKMANAGER_BUILD)
     add_library(networkmanager STATIC
         networkmanager/include/AutoEncoder.hpp
+        networkmanager/include/combinedtraining.hpp
         networkmanager/src/AutoEncoder.cpp
+        networkmanager/src/combinedtraining.cpp
         networkmanager/src/NetworkManager.cpp
     )
     target_compile_features(networkmanager PUBLIC cxx_std_17)
@@ -183,6 +185,9 @@ if(NETWORKMANAGER_BUILD)
         add_executable(autoencoder_tests networkmanager/tests/autoencoder.cpp)
         target_link_libraries(autoencoder_tests PRIVATE networkmanager)
         add_test(NAME autoencoder_training COMMAND autoencoder_tests)
+        add_executable(combinedtraining_tests networkmanager/tests/combinedtraining.cpp)
+        target_link_libraries(combinedtraining_tests PRIVATE networkmanager)
+        add_test(NAME combined_training COMMAND combinedtraining_tests)
     endif()
     if(LOADER_BUILD)
         target_link_libraries(networkmanager PRIVATE loader)

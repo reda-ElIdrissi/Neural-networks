@@ -6,8 +6,6 @@ Le réseau et la loss sont construits une fois dans le graphe. L’entraînement
 
 [Documentation générale](../README.md)
 
-> **État de la version documentée :** dans [optimizer.hpp](include/optimizer.hpp), l’appel à `setConfig(_config)` du constructeur d’`Optimizer` doit encore être terminé par un point-virgule. Cette erreur de syntaxe empêche actuellement la compilation de `training`. Les interfaces décrites ci-dessous correspondent aux déclarations présentes dans le projet.
-
 ## Composants
 
 | Composant | Fichiers | Responsabilité |
@@ -112,22 +110,22 @@ Les tailles `{3, 1}` excluent la dimension d’entrée : celle-ci est déduite d
 | Interface | Contrat |
 | --- | --- |
 | `Trainer(network, strategy, loss_function, config)` | Construit l’optimiseur configuré et la loss reliée aux sorties du réseau. Les feuilles attendues sont initialisées à zéro. |
-| `train(network, inputs, expected, batch_size = 4)` | Réalise un passage sur le dataset dans son ordre actuel. Retourne `void`. |
+| `train(network, inputs, expected, batch_size = 4, epoch = 10)` | Parcourt le dataset dans son ordre initial à chaque epoch. |
+| `train(network, inputs, expected, batch_size, epoch, target, snapshots, callbacks)` | Utilise la perte globale et les cibles additionnelles fournies par [CombinedTraining](../networkmanager/README.md#entraînement-conjoint-avec-combinedtraining). |
 
 Le réseau transmis à `train()` doit être **le même réseau que celui utilisé pour construire le `Trainer`**. La loss reste reliée aux sorties obtenues au moment de cette construction ; passer un autre réseau ne reconnecte pas automatiquement le graphe.
 
-Un appel à `train()` correspond à une epoch lorsque les deux listes contiennent l’ensemble du dataset. Répéter les epochs relève actuellement de l’appelant. Le `Trainer` ne mélange pas les samples et ne retourne ni historique ni loss moyenne d’epoch.
-
-Les deux listes sont reçues par valeur : passer des vecteurs existants sans les déplacer entraîne une copie de leurs données à chaque appel à `train()`. Dans ce cas, les listes restent disponibles chez l’appelant après l’entraînement.
+La surcharge individuelle reçoit les deux listes par valeur. La surcharge combinée les lit par référence et utilise le même indice d’échantillon pour chaque `TrainingSnapshot`. Cet indice repart de zéro à chaque epoch.
 
 ### Déroulement d’un batch
 
 | Moment | Opérations effectuées |
 | --- | --- |
-| Début du batch | Vérification des dimensions de la portion reçue, puis `clearAllGrad()` sur le graphe global. |
-| Pour chaque sample | Modification des feuilles d’entrée et des cibles, sélection de la loss comme cible de dérivation, `forward()`, puis `backPropagate()`. |
+| Avant la première epoch | Validation de toutes les dimensions et des callbacks, puis sélection de la perte à dériver. |
+| Début du batch | `clearAllGrad()` sur le graphe global. |
+| Pour chaque sample | Actualisation des entrées et de toutes les cibles, `forward()`, puis `backPropagate()`. |
 | Après chaque backward | `clearNonPersistentGad()` efface les gradients intermédiaires tout en conservant ceux des poids et des biais. |
-| Fin du batch | Un seul `optimizer.step()` avec un coefficient égal à l’inverse du nombre de samples effectivement traités. |
+| Fin du batch | Appel de chaque callback d’optimisation une fois avec le coefficient inverse du nombre d’échantillons traités. |
 
 Les neurones marquent leurs poids et leurs biais avec `keepGrad(true)` lors de leur construction. Les paramètres restent constants durant un batch ; leurs gradients additionnent les contributions des samples. La mise à jour est effectuée après cette accumulation.
 
@@ -202,7 +200,7 @@ Les paramètres sont transmis sous forme de handles `Value`. Leur copie dans un 
 
 ## Contrats et limites actuelles
 
-- **Validation préalable des données :** l’appelant doit fournir deux listes de samples complets. La validation globale actuelle compare des rapports, tandis que la divisibilité par les dimensions est vérifiée batch par batch. Deux listes représentant le même nombre fractionnaire de samples peuvent donc être rejetées après qu’un premier batch a déjà modifié les poids. Par exemple, deux listes de cinq doubles avec deux entrées, deux sorties et un batch de deux présentent ce cas.
+- Le trainer rejette les échantillons incomplets et les écarts de nombre d’échantillons avant toute mise à jour des paramètres.
 - **Graphe global :** tous les réseaux et trainers utilisent le même `GraphManager`. Les réinitialisations de gradients affectent tous les nœuds concernés du graphe ; ce module ne fournit pas de contexte indépendant par réseau ni de garantie d’entraînement concurrent.
 - **Réutilisation :** les opérations du réseau et de la loss sont conservées. `clearAll()` efface les données et gradients, mais ne supprime pas les nœuds. Reconstruire une loss ou un réseau ajoute des nœuds au graphe.
 - **Recalcul :** modifier les paramètres avec SGD ne recalcule pas automatiquement les prédictions. `Network::predict()` exécute un nouveau forward avant de retourner les valeurs de sortie.

@@ -44,8 +44,6 @@ target_link_libraries(mon_application PRIVATE networkmanager)
 
 L'inclusion `#include "NetworkManager.hpp"` est alors disponible, ainsi que les dépendances transitives. Pour compiler directement un `main.cpp` placé à la racine du dépôt, utiliser l'option `NETWORKMANAGER_BUILD_APP=ON` (voir le [README global](../README.md)).
 
-> Dans la dernière archive source vérifiée, le header se termine par une accolade fermante supplémentaire après la fermeture du namespace `ML`. Si elle est encore présente, la retirer avant de compiler. Le CMake ne modifie pas les sources C++.
-
 ## API publique
 
 ### Constructeur
@@ -76,13 +74,14 @@ Le taux d'apprentissage fourni par la configuration est appliqué après la cons
 
 ```cpp
 void train(
-    std::vector<double> inputs,
+    std::vector<double>& inputs,
     std::vector<double> expected,
-    unsigned long batch_size = 4
+    unsigned long batch_size = 4,
+    unsigned long epoch = 15
 );
 ```
 
-Un appel effectue une epoch, c'est-à-dire un passage sur le dataset, sans mélange automatique. Les poids et les biais sont mis à jour une fois par batch. Si le dernier batch est incomplet, le coefficient de normalisation tient compte de son nombre réel de samples.
+Chaque epoch parcourt le dataset dans son ordre initial. Les poids et les biais sont mis à jour une fois par batch. Si le dernier batch est incomplet, le coefficient de normalisation tient compte de son nombre réel de samples.
 
 Les entrées et les cibles sont des vecteurs plats. Pour `N` samples, `d_in` entrées et `d_out` sorties, les tailles attendues sont :
 
@@ -90,6 +89,38 @@ Les entrées et les cibles sont des vecteurs plats. Pour `N` samples, `d_in` ent
 - `expected.size() == N * d_out`.
 
 Les valeurs d'un sample sont consécutives, et l'ordre des samples est identique dans les deux vecteurs. `batch_size` compte des samples, pas des valeurs scalaires. Fournir uniquement des samples complets et un batch de taille strictement positive.
+
+### Entraînement conjoint avec CombinedTraining
+
+Dans cet exemple, l'autoencodeur reconstruit chaque entrée. Un second réseau utilise sa couche latente pour prédire une cible scalaire. Le trainer du premier manager effectue une seule rétropropagation par échantillon à partir de la somme des deux pertes.
+
+```cpp
+#include "AutoEncoder.hpp"
+#include "combinedtraining.hpp"
+#include <vector>
+
+int main() {
+    const NEURAL::Shape shape{1, 1, 1};
+    const NEURAL::DenseSpec layer{1, NEURAL::tanhActivFunc{}};
+    ML::AutoEncoder ae(0, {0.0}, shape, layer, layer);
+    ML::NetworkManager head("head", shape, ae.getLatentLayerOutput(),
+        TRAINING::SGD{0.01}, TRAINING::MSE{}, TRAINING::SgdConfig{0.01}, layer);
+    ML::CombinedTraining combined(&ae, &head);
+
+    const std::vector<double> inputs{0.1, 0.5, 0.9};
+    const std::vector<double> labels{-1, 0, 1};
+    combined.train(inputs, inputs, {labels.cbegin(), labels.cend()}, {1}, 2, 2, {
+        [&](double coeff) { ae.optimize(coeff); },
+        [&](double coeff) { head.optimize(coeff); }
+    });
+}
+```
+
+Le deuxième argument contient les cibles du manager 0. Pour chaque manager suivant, fournir une paire d'itérateurs `[début, fin)` et une largeur de sortie, dans l'ordre des managers. Tous les jeux de données doivent contenir le même nombre d'échantillons.
+
+Le dernier argument contient un callback par manager, y compris le premier. À la fin de chaque batch, le trainer les appelle dans l'ordre avec le coefficient `1.0 / nombre_effectif`. Ici, chaque epoch produit deux appels par manager avec les coefficients `0.5` puis `1.0`.
+
+`CombinedTraining` conserve des pointeurs non propriétaires. Garder les managers à la même adresse et conserver leurs connexions au graphe pendant toute son utilisation. Les vecteurs de cibles et leurs itérateurs doivent rester valides pendant `train()`.
 
 ### Prédiction
 
@@ -222,8 +253,7 @@ Les fichiers `train-*` servent à apprendre et les fichiers `t10k-*` à évaluer
 
 - Le manager conserve l'association entre le modèle et son trainer. Il ne faut pas reconstruire le manager entre les epochs.
 - Le moteur utilise un graphe global : deux instances ne disposent pas de graphes indépendants et les opérations de remise à zéro des gradients sont globales.
-- Les vecteurs sont passés par valeur à `NetworkManager::train()` puis à `Trainer::train()`. Cela peut occasionner des copies importantes sur les grands datasets.
-- La validation globale du dataset dans le trainer ne rejette pas encore tous les samples incomplets avant une première mise à jour. Fournir des listes de dimensions correctes.
+- La surcharge d'entraînement conjoint lit les vecteurs par référence. Le trainer vérifie les dimensions et le nombre d'échantillons avant la première mise à jour.
 - Seules MSE et SGD sont actuellement disponibles. `train()` ne retourne pas de métriques ni d'historique de loss. La prédiction fournit des scores numériques, et l'évaluation de la précision reste à la charge de l'application.
 - Le manager ne fournit actuellement ni sauvegarde du modèle, ni chargement des poids, ni mélange automatique des samples. Le mini-batch accumule les gradients de calculs scalaires successifs ; il ne vectorise pas les opérations.
 

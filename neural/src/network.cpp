@@ -3,7 +3,7 @@
 
 namespace NEURAL{
 
-    Network::Network(std::vector<LayerConfig> configs, std::vector<MICROGRAD::Value>& _inputs) {
+    Network::Network(std::vector<LayerConfig> configs, std::vector<MICROGRAD::Value> _inputs) {
 
         if(!configs.size())  throw std::invalid_argument("Unexpected network depth : 0!!!!!!!!!!!!!!!");
 

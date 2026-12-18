@@ -1,5 +1,7 @@
 #include "include/optimizer.hpp"
 #include "micrograd/include/graphmanager.hpp"
+#include <stdexcept>
+#include <type_traits>
 
 namespace TRAINING{
 

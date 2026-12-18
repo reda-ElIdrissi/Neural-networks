@@ -7,12 +7,12 @@ namespace MICROGRAD {
 
 
     Value Value::operator+(const Value& rhs) const{
-        if(this.id==-1){return rhs;}
+        if (id == -1) return rhs;
         return GraphManager::getCurrent().add(*this, rhs);
     }
 
     Value Value::operator-(const Value& rhs) const{
-        if(this.id==-1){return -rhs;}
+        if (id == -1) return -rhs;
         return GraphManager::getCurrent().sub(*this, rhs);
     }
 

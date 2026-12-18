@@ -1,6 +1,7 @@
 #pragma once
 #include "neural/include/networkbuilder.hpp"
 #include "training/include/trainer.hpp"
+#include <initializer_list>
 #include <optional>
 #include <string>
 #include <utility>
@@ -44,6 +45,13 @@ namespace ML {
               data{shape, std::move(name), 1, model.getInputSize(), {args...}} {}
 
         template<typename... Args>
+        NetworkManager(std::string name, NEURAL::Shape shape, std::initializer_list<double> inputs,
+                       TRAINING::OptimizerStrategy strategy, TRAINING::LossFunction loss,
+                       TRAINING::OptimizerConfig config, Args... args)
+            : NetworkManager(std::move(name), shape, std::vector<double>(inputs),
+                             strategy, loss, config, args...) {}
+
+        template<typename... Args>
         NetworkManager(std::string name, NEURAL::Shape shape, std::vector<MICROGRAD::Value> inputs,
                        TRAINING::OptimizerStrategy strategy, TRAINING::LossFunction loss,
                        TRAINING::OptimizerConfig config, Args... args)
@@ -60,9 +68,10 @@ namespace ML {
         void train(std::vector<double>& inputs, std::vector<double> expected,
                    unsigned long batch_size = 4, unsigned long epoch = 15);
 
-        //for combined training
-        void train(std::vector<double>& inputs, std::vector<double> expected,
-                   unsigned long batch_size = 4, unsigned long epoch = 15, MICROGRAD::Value _target, std::vector<TrainingSnapshot> snapshots);
+        void train(const std::vector<double>& inputs, const std::vector<double>& expected,
+                   unsigned long batch_size, unsigned long epoch, MICROGRAD::Value target,
+                   const std::vector<TRAINING::TrainingSnapshot>& snapshots,
+                   const TRAINING::OptimizeCallbacks& callbacks);
 
         void exportModel();
         void importModel(unsigned long id);
@@ -70,10 +79,10 @@ namespace ML {
         void importNewModel(std::string path);
         std::vector<double> predict(std::vector<double> inputs);
 
-        MICROGRAD::Value getLossOutput(){return trainer.getLossOutput();}
+        MICROGRAD::Value getLossOutput() const{return trainer.getLossOutput();}
 
-        TrainingSnapchot getTrainingSnapchot() {return trainer.getTrainingSnapchot();}
-        inline void optimize(double norm_coeff = 1) { trainer.optimize(model, norm_coeff);}
-        inline void setExpected(Iter debut_expected, Iter fin_expected){trainer.setExpected(debut_expected, fin_expected); }
+        TRAINING::TrainingSnapshot getTrainingSnapshot() const { return trainer.getTrainingSnapshot(); }
+        void optimize(double norm_coeff = 1) { trainer.optimize(model, norm_coeff); }
+        void setExpected(TRAINING::Iter begin, TRAINING::Iter end) { trainer.setExpected(begin, end); }
     };
 }

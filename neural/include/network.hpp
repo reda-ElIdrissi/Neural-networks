@@ -23,7 +23,7 @@ namespace NEURAL{
             //need NetworkFactory to manage layer construction en fonction de size de layer precedente(en iterant sur les configs par exemple)
 
             Network(std::vector<LayerConfig> configs, std::vector<double> _inputs);
-
+            Network(std::vector<LayerConfig> configs, std::vector<MICROGRAD::Value> _inputs);
 
             void setInputs(Iter debut_input, Iter fin_input);
 

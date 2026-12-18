@@ -1,4 +1,5 @@
 #include "include/loss.hpp"
+#include <stdexcept>
 
 namespace TRAINING{
 
@@ -48,7 +49,7 @@ namespace TRAINING{
 
     }
 
-    MICROGRAD::Value Loss::getOutput(){
+    MICROGRAD::Value Loss::getOutput() const {
         return output;
     }
 

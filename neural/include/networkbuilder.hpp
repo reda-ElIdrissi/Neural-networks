@@ -4,8 +4,10 @@
 #include "layerconfig.hpp"
 #include "layerspecs.hpp"
 #include <climits>
+#include <initializer_list>
 #include <stdexcept>
 #include <utility>
+#include <vector>
 
 
 namespace NEURAL {
@@ -104,6 +106,11 @@ namespace NEURAL {
             template<typename... Args>
             static std::vector<LayerConfig> prepareData( unsigned long input_size , Shape shape, Args... args){
                 return prepareData(ModelData{shape, {}, 1, input_size, {args...}});
+            }
+
+            template<typename... Args>
+            static Network make(std::initializer_list<double> inputs, Shape shape, Args... args) {
+                return make(std::vector<double>(inputs), shape, args...);
             }
 
             template<typename... Args>

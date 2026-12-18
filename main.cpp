@@ -10,6 +10,7 @@
 
 #include "networkmanager/include/NetworkManager.hpp"
 #include "networkmanager/include/AutoEncoder.hpp"
+#include "networkmanager/include/combinedtraining.hpp"
 #include "cifar10_loader.hpp"
 #include "neural/include/layerconfig.hpp"
 #include "neural/include/layerspecs.hpp"
@@ -151,6 +152,7 @@ namespace {
 
 int supervised_mnist_autoencoder(unsigned long samples = 60000, unsigned long epochs = 5) {
     constexpr auto imageSize = MNIST::IMAGE_SIZE;
+    constexpr unsigned long classCount = MNIST::CLASS_COUNT;
     constexpr unsigned long batchSize = 16;
     constexpr double lr = 0.04;
     auto train = MNIST::load("data/mnist/train-images.idx3-ubyte",
@@ -159,7 +161,7 @@ int supervised_mnist_autoencoder(unsigned long samples = 60000, unsigned long ep
     const auto test = MNIST::load("data/mnist/t10k-images.idx3-ubyte",
                                   "data/mnist/t10k-labels.idx1-ubyte", 100);
 
-    // 1x28x28 -> 8x6x6 -> 12x3x3 -> 2x1x1 -> 12x3x3 -> 8x6x6 -> 1x28x28
+    // 1x28x28 -> 8x14x14 -> 12x7x7 -> 2x1x1 -> 12x7x7 -> 8x14x14 -> 1x28x28
     constexpr unsigned long latentLayer = 2;  // Zero-based index of the third convolution.
     ML::AutoEncoder model(latentLayer,
         "supervised_mnist_autoencoderV1", NEURAL::Shape{1, 28, 28}, std::vector<double>(imageSize),
@@ -174,21 +176,26 @@ int supervised_mnist_autoencoder(unsigned long samples = 60000, unsigned long ep
         NEURAL::ConvTransSpec{4, 1, 2, 1, NEURAL::tanhActivFunc{}}
     );
 
+    // Share the latent graph nodes so classification gradients reach the encoder.
+    ML::NetworkManager classifier(
+        "supervised_mnist_classifierV1", NEURAL::Shape{2, 1, 1}, model.getLatentLayerOutput(),
+        TRAINING::SGD{lr}, TRAINING::CrossEntropy{}, TRAINING::SgdConfig{lr},
+        NEURAL::DenseSpec{classCount, NEURAL::SoftMaxActivFunc{}}
+    );
+    ML::CombinedTraining combined(&model, &classifier);
+
     std::cerr << "MNIST images: " << train.size() << "\nInitial test MSE: "
               << reconstructionMSE(model, test.inputs, imageSize) << '\n';
-    // Trainer copies both arguments. Limit those copies to 10,000 images at a time.
-    constexpr std::size_t blockSize = 10000 * imageSize;
-    for (unsigned long epoch = 0; epoch < epochs; ++epoch) {
-        std::cerr << "MNIST epoch " << epoch + 1 << '/' << epochs << '\n';
-        for (std::size_t start = 0; start < train.inputs.size(); start += blockSize) {
-            const auto end = std::min(start + blockSize, train.inputs.size());
-            std::vector<double> images(train.inputs.begin() + start, train.inputs.begin() + end);
-            model.train(images, batchSize, 1);
-        }
-    }
+    combined.train(train.inputs, train.inputs,
+                   {train.expected.cbegin(), train.expected.cend()}, {classCount},
+                   batchSize, epochs, {
+                       [&model](double coeff) { model.optimize(coeff); },
+                       [&classifier](double coeff) { classifier.optimize(coeff); }
+                   });
     std::cerr << "Final test MSE: " << reconstructionMSE(model, test.inputs, imageSize) << '\n';
     model.exportModel();
-    std::cout << "Saved mnist_autoencoder in data/models/\n";
+    classifier.exportModel();
+    std::cout << "Saved supervised_mnist_autoencoderV1 and supervised_mnist_classifierV1 in data/models/\n";
     return 0;
 }
 
@@ -275,8 +282,8 @@ int cifar10_autoencoder(unsigned long samples = 50000, unsigned long epochs = 5)
 int main(int argc, char** argv) {
     try {
         const std::string dataset = argc > 1 ? argv[1] : "";
-        if (argc > 4 || (dataset != "mnist" && dataset != "cifar10")) {
-            std::cerr << "Usage: networkmanager_app <mnist|cifar10> [images] [epochs]\n";
+        if (argc > 4 || (dataset != "mnist" && dataset != "mnist-supervised" && dataset != "cifar10")) {
+            std::cerr << "Usage: networkmanager_app <mnist|mnist-supervised|cifar10> [images] [epochs]\n";
             return 1;
         }
         const auto positiveNumber = [](const std::string& arg) {
@@ -287,10 +294,11 @@ int main(int argc, char** argv) {
                 throw std::invalid_argument("Expected a positive integer: " + arg);
             return value;
         };
-        const auto limit = dataset == "mnist" ? 60000UL : 50000UL;
+        const auto limit = dataset == "cifar10" ? 50000UL : 60000UL;
         const auto samples = argc > 2 ? positiveNumber(argv[2]) : limit;
         const auto epochs = argc > 3 ? positiveNumber(argv[3]) : 5UL;
         if (samples > limit) throw std::invalid_argument("Too many images for this dataset");
+        if (dataset == "mnist-supervised") return supervised_mnist_autoencoder(samples, epochs);
         return dataset == "mnist" ? mnist_autoencoder(samples, epochs)
                                   : cifar10_autoencoder(samples, epochs);
     } catch (const std::exception& error) {
